@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Usuarios y grupos{% endblock %}
+{% block contenido %}
+<a class="migas" href="{% url 'ajustes:menu' %}">{% icono "chevron-left" 16 %} Ajustes</a>
+<header class="encabezado">
+  <div><h1>Usuarios y grupos</h1></div>
+  {% if perms.auth.add_user %}<a class="boton" href="{% url 'ajustes:usuario_nuevo' %}">{% icono "plus" 18 %} Nuevo usuario</a>{% endif %}
+</header>
+<p class="etiqueta">Usuarios</p>
+<div class="tarjeta">
+  <ul class="items">
+  {% for u in usuarios %}
+    <li class="item{% if not u.is_active %} apagado{% endif %}">
+      <div class="item-cab"><strong>{{ u.username }}{% if u.get_full_name %} · {{ u.get_full_name }}{% endif %}</strong>
+        {% if not u.is_active %}<span class="insignia inactivo">Inactivo</span>{% endif %}</div>
+      <p class="celdas"><span>Grupo: <b>{% for g in u.groups.all %}{{ g.name }}{% empty %}sin grupo{% endfor %}</b></span></p>
+      {% if puede_editar %}
+      <div class="item-acciones">
+        <a class="boton suave chico" href="{% url 'ajustes:usuario_editar' u.pk %}">{% icono "pencil" 14 %} Editar</a>
+        {% if u.is_active %}
+        <details class="desactivar">
+          <summary class="boton peligro chico" style="display:inline-flex">{% icono "power" 14 %} Desactivar</summary>
+          <form class="motivo" method="post" action="{% url 'ajustes:usuario_desactivar' u.pk %}" style="display:flex;gap:8px">{% csrf_token %}
+            <input type="text" name="motivo" placeholder="Motivo (obligatorio)" maxlength="255" required aria-label="Motivo">
+            <button class="boton peligro chico" type="submit">Confirmar</button>
+          </form>
+        </details>
+        {% else %}
+        <form method="post" action="{% url 'ajustes:usuario_activar' u.pk %}">{% csrf_token %}<button class="boton chico" type="submit">{% icono "check" 14 %} Activar</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </li>
+  {% empty %}<li class="vacio">Todavía no hay usuarios.</li>{% endfor %}
+  </ul>
+</div>
+<p class="etiqueta" style="margin-top:22px">Grupos</p>
+<div class="tarjeta">
+  <ul class="items">
+  {% for g in grupos %}<li class="item"><div class="item-cab"><strong>{{ g.name }}</strong></div>
+    <p class="celdas"><span>{{ g.user_set.count }} usuario(s) · {{ g.permissions.count }} permisos</span></p></li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

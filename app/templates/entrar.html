@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block publico %}
+<main class="entrar">
+  <div class="tarjeta">
+    <h1>{{ nombre_tienda }}</h1>
+    <p class="sub">Sistema de facturas</p>
+    <form method="post">{% csrf_token %}
+      {% if form.non_field_errors %}<div class="aviso">{{ form.non_field_errors.0 }}</div>{% endif %}
+      {% include "_campo.html" with campo=form.username %}
+      {% include "_campo.html" with campo=form.password %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="boton ancho" type="submit">Entrar</button>
+    </form>
+  </div>
+</main>
+{% endblock %}
