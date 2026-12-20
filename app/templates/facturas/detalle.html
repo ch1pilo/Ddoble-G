@@ -35,15 +35,26 @@
       <button class="btn chico" type="submit">Guardar estado</button></form></div>{% endif %}
     <ul class="tiempo" aria-label="Historial de estados">{% for h in historial %}<li{% if forloop.first %} class="ahora"{% endif %}><b>{{ h.estado_nuevo.nombre }}</b><small>{{ h.fecha|date:"d/m/Y · H:i" }} · {{ h.usuario.get_full_name|default:h.usuario.username }}{% if h.nota %} ({{ h.nota }}){% endif %}</small></li>{% empty %}<li class="vacio"><small>Sin movimientos registrados.</small></li>{% endfor %}</ul></section>
   <section class="tarjeta"><p class="etiqueta">Abonos</p>
-    <p class="peq suave">Todavía no hay abonos registrados.</p>
+    {% for a in abonos %}<div class="abono{% if a.anulado %} abono-anulado{% endif %}">
+      <div class="fila-ab"><div><b>{{ a.fecha|date:"d/m/Y" }}</b> · {{ a.forma_pago.nombre }}{% if a.referencia %} · Ref. {{ a.referencia }}{% endif %}
+        {% if a.moneda == 'VES' %}<small>{{ a.monto_moneda|bolivar }} a tasa {{ a.tasa_valor|tasa }}</small>{% endif %}</div>
+        <span class="monto"><b class="m-ab">{{ a.monto_usd|dolar }}</b></span></div>
+      {% if a.anulado %}<p class="peq vino">Anulado: {{ a.motivo_anulacion }}</p>
+      {% elif puede_anular_abono %}<details class="motivo"><summary class="btn peligro chico">{% icono "anular" 16 %} Anular abono</summary>
+        <form method="post" action="{% url 'facturas:abono_anular' f.pk a.pk %}">{% csrf_token %}
+          <label class="peq suave" for="motivo-ab-{{ a.pk }}">Motivo (obligatorio)</label>
+          <input type="text" id="motivo-ab-{{ a.pk }}" name="motivo" maxlength="255" required placeholder="Ej.: se registró en la factura equivocada">
+          <button class="btn peligro" type="submit">Confirmar</button>
+          <p class="peq suave">No se borra: queda tachado y registrado en la bitácora.</p></form></details>{% endif %}
+    </div>{% empty %}<p class="peq suave">Todavía no hay abonos registrados.</p>{% endfor %}
     <div class="resumen" style="margin-top:8px"><div class="r"><span>Pagado</span><b>{{ f.pagado|dolar }}</b></div>
-      <div class="r total{% if f.con_saldo %} vino{% endif %}"><span>Saldo</span><span class="monto"><b{% if f.con_saldo %} class="neg"{% endif %}>{{ f.saldo|dolar }}</b><small>{{ f.saldo_bs|bolivar }}</small></span></div>
+      <div class="r total{% if f.con_saldo %} vino{% endif %}"><span>Saldo</span><span class="monto"><b{% if f.con_saldo %} class="neg"{% endif %}>{{ f.saldo|dolar }}</b><small>{{ f.saldo_bs|bolivar }} a la tasa de hoy</small></span></div>
       {% if tasa %}<div class="tasa">Equivalente en Bs a la tasa de hoy ({{ tasa.valor|tasa }})</div>{% endif %}</div></section>
   {% endif %}
   <div class="btns">
     {% if f.es_borrador and puede_convertir %}
     <form method="post" action="{% url 'facturas:convertir' f.pk %}">{% csrf_token %}<button class="btn bloque" type="submit">Convertir en factura</button></form>{% endif %}
-    {% if puede_abono %}<button class="btn bloque" type="button" disabled title="Disponible próximamente">{% icono "n-mas" 18 %} Registrar abono</button>{% endif %}
+    {% if puede_abono %}<a class="btn bloque" href="{% url 'facturas:abono' f.pk %}">{% icono "n-mas" 18 %} Registrar abono</a>{% endif %}
     {% if puede_comprobante %}<button class="btn sec bloque" type="button" disabled title="Disponible próximamente">{% icono "n-facturas" 18 %} Comprobante</button>{% endif %}
     {% if puede_editar %}<a class="btn sec bloque" href="{% url 'facturas:editar' f.pk %}">{% icono "pencil" 18 %} Editar</a>{% endif %}
     {% if puede_anular %}

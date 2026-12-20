@@ -6,14 +6,15 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError, instantanea, registrar
-from catalogos.models import Categoria, EscalaDescuento, EstadoPedido
+from catalogos.models import Categoria, EscalaDescuento, EstadoPedido, FormaPago
 from tasas.servicios import tasa_vigente
 
-from .models import Factura, HistorialEstado, ItemFactura
+from .models import Abono, Factura, HistorialEstado, ItemFactura
 
 CENT = Decimal('0.01')
 MAXIMO = Decimal('9999999999.99')
@@ -84,9 +85,17 @@ def total_en_bs(total, tasa_valor):
     return cuantizar(Decimal(total) * Decimal(tasa_valor))
 
 
+def pagado_vigente(factura):
+    """Suma en $ de los abonos NO anulados de la factura."""
+    if not factura.pk:
+        return Decimal('0.00')
+    total = factura.abonos.filter(anulado=False).aggregate(t=Sum('monto_usd'))['t']
+    return cuantizar(total or Decimal('0'))
+
+
 def recalcular_pago(factura, guardar=True):
-    """Único lugar donde se calculan pagado, saldo y estado de pago. El Sprint 4 lo extiende sumando los abonos."""
-    factura.pagado = Decimal('0.00')
+    """Único lugar donde se calculan pagado, saldo y estado de pago (suma de abonos vigentes). Nadie los marca a mano."""
+    factura.pagado = pagado_vigente(factura)
     factura.saldo = max(cuantizar(factura.total - factura.pagado), Decimal('0.00'))
     if factura.saldo <= 0:
         factura.estado_pago = Factura.EstadoPago.PAGADO
@@ -192,6 +201,10 @@ def editar(usuario, factura, datos):
         items = validar_items(datos.get('items'))
         antes = foto(factura)
         _aplicar_totales(factura, items, datos)
+        pagado = pagado_vigente(factura)
+        if factura.total < pagado:
+            raise ReglaNegocioError(f'El nuevo total ({factura.total} $) queda por debajo de lo ya pagado ({pagado} $). '
+                                    'Anule primero los abonos que sobran.')
         recalcular_pago(factura, guardar=False)
         factura.save()
         _guardar_items(factura, items)
@@ -251,6 +264,8 @@ def anular(usuario, factura, motivo):
         exigir(usuario, 'facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura')
         if factura.anulada:
             raise ReglaNegocioError('Ya está anulada.')
+        if factura.abonos.filter(anulado=False).exists():
+            raise ReglaNegocioError('La factura tiene abonos vigentes: anúlelos primero y luego anule la factura.')
         antes = foto(factura)
         factura.anulada, factura.motivo_anulacion, factura.anulada_en = True, motivo[:255], timezone.now()
         factura.save(update_fields=['anulada', 'motivo_anulacion', 'anulada_en', 'actualizada_en'])
@@ -279,3 +294,98 @@ def cambiar_estado(usuario, factura, estado, nota=''):
                                        nota=(nota or '').strip()[:255])
         registrar(usuario, Bitacora.Accion.ESTADO, factura, antes, instantanea(factura), (nota or '').strip())
     return factura
+
+
+# --- Abonos ---------------------------------------------------------------------------------------
+# Tolerancia de redondeo: un abono en Bs puede exceder el saldo hasta 0,01 $ (el cliente paga en Bs enteros);
+# en ese caso se ajusta al saldo y la factura queda pagada. En dólares no hay tolerancia.
+TOLERANCIA_REDONDEO = CENT
+
+
+def formas_para(moneda):
+    """Formas de pago activas compatibles con la moneda ('USD' | 'VES'): la de la forma es esa o «ambas»."""
+    codigo = {'USD': FormaPago.Moneda.USD, 'VES': FormaPago.Moneda.VES}.get(moneda)
+    if codigo is None:
+        return FormaPago.objects.none()
+    return FormaPago.objects.filter(activo=True, moneda__in=[codigo, FormaPago.Moneda.AMBAS]).order_by('nombre')
+
+
+def equivalente_usd(moneda, monto):
+    """(monto_usd, tasa|None) de un monto en su moneda. En Bs usa la tasa vigente de hoy; sin tasa lanza SinTasaError."""
+    if moneda == Abono.Moneda.USD:
+        return cuantizar(monto), None
+    tasa = tasa_vigente()
+    return cuantizar(Decimal(monto) / tasa.valor), tasa
+
+
+def _validar_monto(moneda, monto):
+    if moneda not in Abono.Moneda.values:
+        raise ReglaNegocioError('Elija la moneda del abono.')
+    if not isinstance(monto, Decimal) or not monto.is_finite() or monto <= 0:
+        raise ReglaNegocioError('El monto del abono debe ser mayor que cero.')
+    if cuantizar(monto) <= 0:
+        raise ReglaNegocioError('El monto del abono debe ser mayor que cero.')
+    if monto > MAXIMO:
+        raise ReglaNegocioError('El monto es demasiado grande.')
+    return cuantizar(monto)
+
+
+def registrar_abono(usuario, factura, datos):
+    """datos: moneda ('USD'|'VES'), monto (Decimal), forma_pago (FormaPago), referencia. Todo en una transacción con la factura bloqueada."""
+    exigir(usuario, 'facturas.registrar_abono')
+    moneda, forma = datos.get('moneda'), datos.get('forma_pago')
+    monto = _validar_monto(moneda, datos.get('monto'))
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().get(pk=factura.pk)
+        if not factura.es_emitida:
+            raise ReglaNegocioError('Solo las facturas emitidas reciben abonos. Convierta el borrador primero.')
+        if factura.anulada:
+            raise ReglaNegocioError('La factura está anulada: no recibe abonos.')
+        recalcular_pago(factura, guardar=False)
+        if factura.saldo <= 0:
+            raise ReglaNegocioError('La factura ya está pagada: no tiene saldo.')
+        if forma is None:
+            raise ReglaNegocioError('Elija la forma de pago.')
+        if not forma.activo:
+            raise ReglaNegocioError('Esa forma de pago está desactivada.')
+        if forma.moneda not in (FormaPago.Moneda.AMBAS, moneda.lower()):
+            raise ReglaNegocioError(f'«{forma.nombre}» no se usa para pagos en {Abono.Moneda(moneda).label}.')
+        referencia = (datos.get('referencia') or '').strip()
+        if forma.pide_referencia and not referencia:
+            raise ReglaNegocioError(f'Escriba el número de referencia: «{forma.nombre}» lo exige.')
+        if len(referencia) > 60:
+            raise ReglaNegocioError('La referencia es demasiado larga (máximo 60 caracteres).')
+        monto_usd, tasa = equivalente_usd(moneda, monto)  # lanza SinTasaError (ReglaNegocioError) si falta la tasa
+        if monto_usd <= 0:
+            raise ReglaNegocioError('El monto es tan pequeño que equivale a 0,00 $.')
+        if monto_usd > factura.saldo:
+            if moneda == Abono.Moneda.VES and monto_usd - factura.saldo <= TOLERANCIA_REDONDEO:
+                monto_usd = factura.saldo
+            else:
+                raise ReglaNegocioError(f'El abono ({monto_usd} $) es mayor que el saldo de la factura ({factura.saldo} $).')
+        abono = Abono.objects.create(
+            factura=factura, fecha=timezone.localdate(), moneda=moneda, monto_moneda=monto, tasa=tasa,
+            tasa_valor=tasa.valor if tasa else None, monto_usd=monto_usd, forma_pago=forma, referencia=referencia,
+            registrado_por=usuario)
+        recalcular_pago(factura)
+        registrar(usuario, Bitacora.Accion.CREAR, abono, None, instantanea(abono))
+    return abono
+
+
+def anular_abono(usuario, abono, motivo):
+    """Anula un abono (permiso anular_abono) con motivo obligatorio y recalcula la factura. Nada se borra."""
+    exigir(usuario, 'facturas.anular_abono')
+    motivo = (motivo or '').strip()
+    if not motivo:
+        raise ReglaNegocioError('Debe escribir el motivo de la anulación.')
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().get(pk=abono.factura_id)
+        abono = Abono.objects.get(pk=abono.pk)
+        if abono.anulado:
+            raise ReglaNegocioError('Ese abono ya está anulado.')
+        antes = instantanea(abono)
+        abono.anulado, abono.motivo_anulacion = True, motivo[:255]
+        abono.save(update_fields=['anulado', 'motivo_anulacion'])
+        recalcular_pago(factura)
+        registrar(usuario, Bitacora.Accion.ANULAR, abono, antes, instantanea(abono), motivo)
+    return abono

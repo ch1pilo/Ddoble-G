@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_abonos
 
 app_name = 'facturas'
 urlpatterns = [
@@ -16,4 +16,8 @@ urlpatterns = [
     path('<int:pk>/convertir/', views.convertir, name='convertir'),
     path('<int:pk>/anular/', views.anular, name='anular'),
     path('<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),
+    path('<int:pk>/abono/', views_abonos.abono, name='abono'),
+    path('<int:pk>/abono/vista/', views_abonos.abono_vista, name='abono_vista'),
+    path('<int:pk>/abono/campos/', views_abonos.abono_campos, name='abono_campos'),
+    path('<int:pk>/abonos/<int:abono_pk>/anular/', views_abonos.abono_anular, name='abono_anular'),
 ]

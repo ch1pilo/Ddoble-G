@@ -129,3 +129,38 @@ class HistorialEstado(models.Model):
 
     def __str__(self):
         return f'{self.factura}: {self.estado_anterior} → {self.estado_nuevo}'
+
+
+class Abono(models.Model):
+    """Pago parcial o total de una factura emitida. Si es en Bs se guarda la tasa del día del abono. Nunca se borra: se anula con motivo."""
+
+    class Moneda(models.TextChoices):
+        USD = 'USD', 'Dólares ($)'
+        VES = 'VES', 'Bolívares (Bs)'
+
+    factura = models.ForeignKey(Factura, on_delete=models.PROTECT, related_name='abonos')
+    fecha = models.DateField()
+    moneda = models.CharField(max_length=3, choices=Moneda.choices)
+    monto_moneda = models.DecimalField('monto en su moneda', max_digits=16, decimal_places=2)
+    tasa = models.ForeignKey('tasas.TasaCambio', null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    tasa_valor = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    monto_usd = models.DecimalField('monto en $ (lo que descuenta del saldo)', max_digits=12, decimal_places=2)
+    forma_pago = models.ForeignKey('catalogos.FormaPago', on_delete=models.PROTECT, related_name='abonos')
+    referencia = models.CharField(max_length=60, blank=True)
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    anulado = models.BooleanField(default=False)
+    motivo_anulacion = models.CharField(max_length=255, blank=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['fecha', 'id']
+        constraints = [
+            models.CheckConstraint(condition=Q(monto_moneda__gt=0), name='abono_monto_moneda_positivo'),
+            models.CheckConstraint(condition=Q(monto_usd__gt=0), name='abono_monto_usd_positivo'),
+            models.CheckConstraint(condition=Q(moneda='USD') | Q(tasa__isnull=False, tasa_valor__isnull=False),
+                                   name='abono_en_bs_guarda_la_tasa'),
+        ]
+        indexes = [models.Index(fields=['factura', 'anulado'])]
+
+    def __str__(self):
+        return f'Abono {self.monto_usd} $ a {self.factura}'

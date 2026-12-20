@@ -107,3 +107,11 @@ a.item:hover { outline: 1px solid var(--azul); }
 }
 .acciones-fila { align-items: flex-start; }
 .acciones-fila details.motivo { margin-top: 0; }
+
+/* Abonos (detalle de la factura) */
+.abono { padding: 9px 0; border-bottom: 1px solid var(--linea); font-size: 14px; }
+.abono .fila-ab { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.abono small { display: block; color: var(--texto-suave); font-size: 12.5px; }
+.abono .m-ab { white-space: nowrap; }
+.abono-anulado .fila-ab { text-decoration: line-through; color: var(--texto-suave); }
+.abono details.motivo { margin-top: 6px; }
