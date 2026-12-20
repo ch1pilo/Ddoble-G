@@ -2,6 +2,7 @@
 # En el VPS se copia como /opt/gela/app/despliegue/sitios/dobleg.caddy (el Caddyfile de Gela ya hace
 # «import /etc/caddy/sitios/*.caddy»). Requiere que el Caddy de Gela monte, en solo lectura,
 #   /opt/facturas/app/datos/staticfiles  ->  /srv/facturas-static
+#   /opt/facturas/app/datos/media        ->  /srv/facturas-media
 # y que esté en la red de Gela (lo está). Ver despliegue/DESPLIEGUE.md, paso 6.
 dobleg.somosgela.com {
 	encode zstd gzip
@@ -17,6 +18,12 @@ dobleg.somosgela.com {
 	handle_path /static/* {
 		root * /srv/facturas-static
 		header Cache-Control "public, max-age=2592000"
+		file_server
+	}
+
+	handle_path /media/* {
+		root * /srv/facturas-media
+		header Cache-Control "public, max-age=86400"
 		file_server
 	}
 

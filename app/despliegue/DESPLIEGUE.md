@@ -75,7 +75,7 @@ mkdir -p /opt/facturas/app && tar -xzf ~/facturas.tgz -C /opt/facturas/app
 Carpetas de datos (el contenedor corre como uid 1000):
 
 ```bash
-mkdir -p /opt/facturas/app/datos/staticfiles /opt/facturas/respaldos
+mkdir -p /opt/facturas/app/datos/staticfiles /opt/facturas/app/datos/media /opt/facturas/respaldos
 chown -R 1000:1000 /opt/facturas/app/datos
 ```
 
@@ -133,6 +133,7 @@ Cambio mínimo en Gela: **un archivo nuevo** y **una línea de volumen** en su c
 2. En `/opt/gela/app/docker-compose.prod.yml`, servicio `caddy`, sección `volumes`, agregar una línea (ruta de `STATIC_DIR`):
    ```yaml
          - /opt/facturas/app/datos/staticfiles:/srv/facturas-static:ro   # estáticos de Facturas Doble G
+         - /opt/facturas/app/datos/media:/srv/facturas-media:ro          # logo de la tienda (Facturas Doble G)
    ```
 3. Hacer una copia del compose de Gela y validar:
    ```bash

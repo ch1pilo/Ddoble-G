@@ -40,6 +40,8 @@ services:
     volumes:
       # Carpeta del host; Caddy de Gela la monta en solo lectura para servir /static/
       - ${STATIC_DIR:-./datos/staticfiles}:/app/staticfiles
+      # Logo de la tienda (WebP). Caddy lo sirve en /media/ (solo lectura).
+      - ${MEDIA_DIR:-./datos/media}:/app/media
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
       interval: 15s
