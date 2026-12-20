@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load iconos formato static %}
+{% block titulo %}{% if es_cotizacion %}Cotización{% else %}Comprobante {{ f.codigo }}{% endif %}{% endblock %}
+{% block extra_js %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="{% static 'js/comprobante.js' %}" defer></script>
+{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'facturas:detalle' f.pk %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if es_cotizacion %}Cotización{% else %}Comprobante{% endif %}</h1></header>
+<div class="hoja" id="hoja-comprobante" data-archivo="{{ archivo }}" data-whatsapp="{{ whatsapp }}" data-texto="{{ texto }}">
+  <div class="cabecera">
+    <div>
+      {% if tienda.logo_url %}<img src="{{ tienda.logo_url }}" alt="" style="max-height:44px;max-width:150px;display:block">{% else %}<div class="marca">{% include "_logo.html" with tam=36 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}
+      <div class="tienda" style="margin-top:8px"><b>{{ tienda.nombre }}</b>{% if tienda.direccion %}<br>{{ tienda.direccion }}{% endif %}{% if tienda.telefono %}<br>{{ tienda.telefono }}{% endif %}{% if tienda.rif %}<br>RIF {{ tienda.rif }}{% endif %}</div>
+    </div>
+    <div class="num-fact">{% if es_cotizacion %}<span class="suave peq">Documento</span><b style="font-size:22px">COTIZACIÓN</b><span class="peq suave">Sin número · {% now "d/m/Y" %}</span>
+      {% else %}<span class="suave peq">Factura N.º</span><b>{{ f.codigo }}</b><span class="peq suave">{{ f.fecha|date:"d/m/Y" }}</span>{% endif %}</div>
+  </div>
+  <div class="peq"><span class="suave">Cliente</span><br><b>{{ f.cliente }}</b> · {{ f.cliente.telefono }}</div>
+  <table class="tabla-h"><thead><tr><th>Artículo</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Subtotal</th></tr></thead><tbody>
+    {% for i in items %}<tr><td>{{ i.descripcion }}</td><td class="num">{{ i.cantidad }}</td><td class="num">{{ i.precio_unitario|numero2 }}</td><td class="num">{{ i.subtotal|numero2 }}</td></tr>{% endfor %}</tbody></table>
+  <div class="resumen">
+    <div class="r"><span>Total parcial</span><b>{{ f.subtotal|dolar }}</b></div>
+    <div class="r"><span>Descuento{% if f.descuento_tipo == 'porcentaje' and f.descuento_valor %} {{ f.descuento_valor|pct }} %{% endif %}</span><b>−{{ f.descuento_monto|dolar }}</b></div>
+    <div class="r"><span>Envío</span><b>{{ f.envio|dolar }}</b></div>
+    <div class="r total"><span>Total</span><span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
+    {% if f.es_emitida %}<div class="tasa">Tasa {{ f.tasa_valor|tasa }} · {{ f.emitida_en|date:"d/m/Y" }}</div>
+    {% elif tasa %}<div class="tasa">Tasa de hoy {{ tasa.valor|tasa }} · {{ tasa.fecha|date:"d/m/Y" }} (referencial)</div>{% endif %}
+  </div>
+  {% if not es_cotizacion %}
+  <div class="resumen" style="border-top:1px solid var(--linea);margin-top:14px;padding-top:12px"><span class="etiqueta" style="margin:0">Abonos</span>
+    {% for a in abonos %}<div class="r peq"><span>{{ a.fecha|date:"d/m" }} · {{ a.forma_pago.nombre }}{% if a.moneda == 'VES' %} ({{ a.monto_moneda|bolivar }}){% endif %}{% if a.referencia %} · Ref. {{ a.referencia }}{% endif %}</span><b>{{ a.monto_usd|dolar }}</b></div>
+    {% empty %}<div class="r peq"><span class="suave">Sin abonos todavía</span></div>{% endfor %}
+    <div class="r total vino"><span>Saldo</span><b>{{ f.saldo|dolar }}</b></div></div>
+  {% endif %}
+  {% if tienda.nota %}<p class="nota" style="margin-top:14px">{{ tienda.nota }}</p>{% endif %}
+</div>
+<p class="peq suave" id="comprobante-msg" role="status" style="margin-top:8px;text-align:center"></p>
+<div class="btns">
+  <button class="btn bloque" type="button" id="btn-pdf">{% icono "descargar" 18 %} Descargar PDF</button>
+  <button class="btn sec bloque" type="button" id="btn-imagen">{% icono "imagen" 18 %} Descargar imagen</button>
+  <button class="btn azul bloque" type="button" id="btn-compartir">{% icono "compartir" 18 %} Compartir por WhatsApp</button>
+</div>
+{% endblock %}

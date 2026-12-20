@@ -469,8 +469,8 @@ class PantallasTests(Base):
     def test_botones_de_abono_y_comprobante_segun_permiso(self):
         f = self.emitida()
         html = self.client.get(reverse('facturas:detalle', args=[f.pk])).content.decode()
-        self.assertIn('Registrar abono', html)
-        self.assertIn('disabled', html)
+        self.assertIn(reverse('facturas:abono', args=[f.pk]), html)
+        self.assertIn(reverse('facturas:comprobante', args=[f.pk]), html)
 
     def test_endpoints_htmx(self):
         base = {'cliente': self.cliente.pk, 'categoria': self.shein.pk, 'desc': ['A'], 'cant': ['2'], 'precio': ['10,50'],
