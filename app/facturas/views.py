@@ -201,7 +201,7 @@ def detalle(request, pk):
         'puede_anular': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura'),
         'puede_abono': factura.con_saldo and u.has_perm('facturas.registrar_abono'),
         'puede_anular_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.anular_abono'),
-        'puede_comprobante': factura.es_emitida and not factura.anulada and u.has_perm('facturas.generar_comprobante'),
+        'puede_comprobante': not factura.anulada and u.has_perm('facturas.generar_comprobante'),
     }
     contexto.update(_extra_detalle(request, factura))
     return render(request, 'facturas/detalle.html', contexto)
