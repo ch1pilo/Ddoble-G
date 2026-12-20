@@ -27,8 +27,13 @@
 </div><div class="col">
   {% if f.es_emitida %}
   <section class="tarjeta"><p class="etiqueta">Estado del pedido</p>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="etq neutra" style="font-size:14px">{{ f.estado_pedido.nombre }}</span></div>
-</section>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="etq neutra" style="font-size:14px">{{ f.estado_pedido.nombre }}</span>
+      {% if puede_estado %}<button type="button" class="btn sec chico" data-toggle="estado" aria-expanded="false">Cambiar estado</button>{% endif %}</div>
+    {% if puede_estado %}<div class="panel oculto" id="estado"><form method="post" action="{% url 'facturas:cambiar_estado' f.pk %}">{% csrf_token %}
+      <div class="campo"><label for="nuevo-estado">Nuevo estado</label><select id="nuevo-estado" name="estado">{% for e in opciones_estado %}<option value="{{ e.pk }}">{{ e.nombre }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="nota-estado">Nota (opcional)</label><input type="text" id="nota-estado" name="nota" maxlength="255" placeholder="Ej.: salió de la tienda"></div>
+      <button class="btn chico" type="submit">Guardar estado</button></form></div>{% endif %}
+    <ul class="tiempo" aria-label="Historial de estados">{% for h in historial %}<li{% if forloop.first %} class="ahora"{% endif %}><b>{{ h.estado_nuevo.nombre }}</b><small>{{ h.fecha|date:"d/m/Y · H:i" }} · {{ h.usuario.get_full_name|default:h.usuario.username }}{% if h.nota %} ({{ h.nota }}){% endif %}</small></li>{% empty %}<li class="vacio"><small>Sin movimientos registrados.</small></li>{% endfor %}</ul></section>
   <section class="tarjeta"><p class="etiqueta">Abonos</p>
     <p class="peq suave">Todavía no hay abonos registrados.</p>
     <div class="resumen" style="margin-top:8px"><div class="r"><span>Pagado</span><b>{{ f.pagado|dolar }}</b></div>

@@ -13,7 +13,7 @@ from bitacora.servicios import ReglaNegocioError, instantanea, registrar
 from catalogos.models import Categoria, EscalaDescuento, EstadoPedido
 from tasas.servicios import tasa_vigente
 
-from .models import Factura, ItemFactura
+from .models import Factura, HistorialEstado, ItemFactura
 
 CENT = Decimal('0.01')
 MAXIMO = Decimal('9999999999.99')
@@ -238,7 +238,7 @@ def convertir(usuario, factura):
 
 
 def _registrar_estado_inicial(usuario, factura, estado):
-    """Gancho: el historial de estados (HU-05) anota aquí el primer estado."""
+    HistorialEstado.objects.create(factura=factura, estado_anterior=None, estado_nuevo=estado, usuario=usuario, nota='Factura creada')
 
 
 def anular(usuario, factura, motivo):
@@ -255,4 +255,27 @@ def anular(usuario, factura, motivo):
         factura.anulada, factura.motivo_anulacion, factura.anulada_en = True, motivo[:255], timezone.now()
         factura.save(update_fields=['anulada', 'motivo_anulacion', 'anulada_en', 'actualizada_en'])
         registrar(usuario, Bitacora.Accion.ANULAR, factura, antes, foto(factura), motivo)
+    return factura
+
+
+def cambiar_estado(usuario, factura, estado, nota=''):
+    """Cambia el estado del pedido de una factura emitida no anulada y lo anota en el historial."""
+    exigir(usuario, 'facturas.cambiar_estado')
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().select_related('estado_pedido').get(pk=factura.pk)
+        if not factura.es_emitida or factura.anulada:
+            raise ReglaNegocioError('Solo las facturas emitidas y no anuladas cambian de estado.')
+        if not estado.activo:
+            raise ReglaNegocioError('Ese estado está desactivado.')
+        actual = factura.estado_pedido
+        if actual is not None and actual.pk == estado.pk:
+            raise ReglaNegocioError('El pedido ya está en ese estado.')
+        if actual is not None and actual.es_final:
+            raise ReglaNegocioError(f'El pedido ya está en «{actual.nombre}», que es un estado final.')
+        antes = instantanea(factura)
+        factura.estado_pedido = estado
+        factura.save(update_fields=['estado_pedido', 'actualizada_en'])
+        HistorialEstado.objects.create(factura=factura, estado_anterior=actual, estado_nuevo=estado, usuario=usuario,
+                                       nota=(nota or '').strip()[:255])
+        registrar(usuario, Bitacora.Accion.ESTADO, factura, antes, instantanea(factura), (nota or '').strip())
     return factura
