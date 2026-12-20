@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modelo BD · Facturas Doble G</title>
+  <link rel="stylesheet" href="modelo-bd-er.css">
+</head>
+<body>
+  <header>
+    <h1>Facturas Doble G · Modelo entidad-relación (v3: por cliente, sin lotes, con tasa en Bs)</h1>
+    <p>Clientes, borradores y facturas por categoría (S / T / A), estado del pedido y abonos. Los usuarios y grupos son los de Django (<code>auth_user</code>, <code>auth_group</code>).</p>
+  </header>
+  <main>
+    <pre class="mermaid">
+erDiagram
+    PAIS ||--o{ PREFIJO_TELEFONO : "tiene"
+    PREFIJO_TELEFONO ||--o{ CLIENTE : "marca"
+    ZONA ||--o{ CLIENTE : "es de"
+    CLIENTE ||--o{ FACTURA : "pide"
+    CATEGORIA ||--o{ FACTURA : "numera"
+    CATEGORIA ||--o{ ESCALA_DESCUENTO : "sugiere"
+    FACTURA ||--|{ ITEM_FACTURA : "contiene"
+    FACTURA ||--o{ ABONO : "recibe"
+    FORMA_PAGO ||--o{ ABONO : "se paga con"
+    ESTADO_PEDIDO ||--o{ FACTURA : "está en"
+    FACTURA ||--o{ HISTORIAL_ESTADO : "registra"
+    ESTADO_PEDIDO ||--o{ HISTORIAL_ESTADO : "pasa a"
+    AUTH_USER ||--o{ HISTORIAL_ESTADO : "cambia"
+    AUTH_USER ||--o{ ABONO : "registra"
+    AUTH_USER ||--o{ BITACORA : "hace"
+    TASA_CAMBIO ||--o{ FACTURA : "valoriza en Bs"
+    TASA_CAMBIO ||--o{ ABONO : "convierte"
+
+    PAIS {
+        int id PK
+        string nombre UK "Venezuela, Colombia..."
+        string codigo UK "+58, +57..."
+        bool activo
+    }
+    PREFIJO_TELEFONO {
+        int id PK
+        int pais_id FK
+        string codigo "424, 414, 416, 426, 412, 422, 261...; UK con pais_id"
+        string tipo "movil | fijo"
+        bool activo
+    }
+    ZONA {
+        int id PK
+        string nombre UK "Maracaibo, San Francisco, Caracas..."
+        string modalidad "retiro | envio"
+        bool activo
+        string motivo_desactivacion
+    }
+    CLIENTE {
+        int id PK
+        string nombre
+        string apellido
+        int prefijo_telefono_id FK "ej. 424 de Venezuela"
+        string numero "7 dígitos; UK con prefijo_telefono_id"
+        int zona_id FK "de dónde es"
+        bool activo
+        string motivo_desactivacion
+        datetime creado
+    }
+    CATEGORIA {
+        int id PK
+        string nombre UK "Shein, Temu, AliExpress y Amazon"
+        string prefijo UK "S, T, A"
+        int ultimo_numero "contador del correlativo"
+        bool cuenta_compras "true en Shein: muestra la N.ª compra"
+        bool activo
+    }
+    FACTURA {
+        int id PK
+        string tipo "borrador | factura"
+        int cliente_id FK
+        int categoria_id FK
+        int numero "null en borrador; UK con categoria_id"
+        string codigo "S01, T07... se arma al facturar"
+        int numero_compra "foto al facturar: su 4.ª compra Shein"
+        date fecha_emision
+        decimal subtotal "suma de items"
+        string descuento_tipo "porcentaje | monto"
+        decimal descuento_valor "10 (%) o 0,60 ($)"
+        decimal descuento_monto "lo que se resta en $"
+        decimal envio
+        decimal total "en $"
+        int tasa_id FK "tasa del día al facturar"
+        decimal tasa_valor "foto: 245,60 Bs por $"
+        decimal total_bs "total x tasa_valor"
+        decimal pagado "suma de abonos vigentes"
+        decimal saldo "total - pagado"
+        string estado_pago "pendiente | parcial | pagado"
+        int estado_pedido_id FK
+        bool anulada
+        string motivo_anulacion
+        int creado_por FK
+        datetime creado
+    }
+    ITEM_FACTURA {
+        int id PK
+        int factura_id FK
+        string descripcion "Collar aventurina verde"
+        decimal precio_unitario
+        int cantidad "CHECK mayor que 0"
+        decimal importe "precio x cantidad"
+        int orden
+    }
+    ABONO {
+        int id PK
+        int factura_id FK
+        date fecha
+        string moneda "USD | VES"
+        decimal monto_moneda "lo que entregó, en su moneda; CHECK mayor que 0"
+        int tasa_id FK "tasa del día del abono, si es en Bs"
+        decimal tasa_valor "foto de la tasa"
+        decimal monto_usd "lo que descuenta del saldo"
+        int forma_pago_id FK
+        string referencia "n.º de pago móvil, Zelle..."
+        int registrado_por FK
+        bool anulado
+        string motivo_anulacion
+    }
+    FORMA_PAGO {
+        int id PK
+        string nombre UK "Pago móvil, Zelle, Efectivo..."
+        bool activo
+    }
+    ESTADO_PEDIDO {
+        int id PK
+        string nombre UK "Pendiente por procesar, Pedido en vía..."
+        int orden
+        bool es_final "Entregado / enviado"
+        bool activo
+    }
+    HISTORIAL_ESTADO {
+        int id PK
+        int factura_id FK
+        int estado_pedido_id FK
+        int usuario_id FK
+        datetime fecha
+        string nota
+    }
+    ESCALA_DESCUENTO {
+        int id PK
+        int categoria_id FK
+        int desde_compra "ej. 3 = desde la 3.ª compra"
+        decimal porcentaje
+        bool activo
+    }
+    TASA_CAMBIO {
+        int id PK
+        string fuente "bcv_usd | bcv_eur | propia"
+        decimal valor "Bs por 1 $"
+        date fecha
+        datetime consultada "ve.dolarapi.com cada 2 h y al arrancar"
+        int registrada_por FK "solo si es propia"
+    }
+    CONFIGURACION {
+        int id PK
+        string clave UK "fuente_tasa, nombre_tienda, telefono_tienda, ..."
+        string valor
+    }
+    BITACORA {
+        int id PK
+        int usuario_id FK
+        string tabla
+        int registro_id
+        string accion "crear | editar | anular | desactivar"
+        json antes
+        json despues
+        string motivo
+        datetime fecha
+    }
+    AUTH_USER {
+        int id PK
+        string username
+    }
+    </pre>
+    <section class="notas">
+      <h2>Cómo se comporta</h2>
+      <ul>
+        <li><strong>Borrador y factura son la misma tabla</strong> (<code>FACTURA.tipo</code>). El borrador no tiene número. Al pasarlo a factura, el backend bloquea la fila de su <code>CATEGORIA</code>, suma 1 a <code>ultimo_numero</code> y arma el código (S07). Así dos facturas nunca se llevan el mismo número. La llave única <code>(categoria_id, numero)</code> es la segunda protección.</li>
+        <li><strong>Compras Shein:</strong> cuenta las facturas no anuladas del cliente en esa categoría y guarda el resultado en <code>numero_compra</code>, para que el comprobante viejo no cambie si después se anula otra.</li>
+        <li><strong>Estado de pago:</strong> nadie lo marca a mano. Cada abono o anulación recalcula <code>pagado</code>, <code>saldo</code> y <code>estado_pago</code>. Con su ejemplo: total 7,44, pagado 4,02, saldo 3,42 → parcial.</li>
+        <li><strong>Teléfono:</strong> se elige el país (+58) y el prefijo (424) de una lista, y solo se escribe el número de 7 dígitos. Así no hay números mal escritos ni repetidos con otro formato. Para WhatsApp se arma así: 58 + 424 + número.</li>
+        <li><strong>Retiro o envío:</strong> sale de la <code>ZONA</code> del cliente. Cuando el pedido llega, el sistema sugiere "Disponible para retirar" o "Disponible para enviar".</li>
+        <li><strong>Tasa:</strong> se toma sola de ve.dolarapi.com cada 2 h y al arrancar el sistema (BCV dólar o euro), o se usa una tasa propia que carga Georgina. La fuente se elige en <code>CONFIGURACION.fuente_tasa</code>.</li>
+        <li><strong>Nada fijo:</strong> categorías y prefijos, estados, zonas, formas de pago, la escala de descuento y los datos del comprobante se editan desde el sistema.</li>
+        <li><strong>Nada se borra:</strong> las facturas y los abonos se anulan con motivo, y los catálogos se desactivan. Todo queda en <code>BITACORA</code>.</li>
+        <li><strong>Precio en el ítem:</strong> no hay tabla de productos, porque cada pedido trae artículos distintos de Shein. Se escribe la descripción y el precio en el momento.</li>
+      </ul>
+      <h2>Confirmado por Georgina (12-dic)</h2>
+      <ul>
+        <li>La numeración S01, T01, A01 es <strong>por factura de cada cliente</strong>. No hay lotes ni proveedores.</li>
+        <li><code>ESCALA_DESCUENTO</code> se queda: el sistema avisa "este cliente ya tiene 3 compras, le corresponde X % de descuento". Ella edita la regla en Ajustes.</li>
+        <li><strong>Bolívares a la tasa del día:</strong> la deuda vive en $. Al facturar se guarda la tasa y el total en Bs, y el comprobante muestra $ y Bs. Un abono en Bs se convierte con la tasa del día del abono, que queda guardada.</li>
+        <li>Se usa desde el teléfono y la computadora: diseño adaptable.</li>
+      </ul>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+  <script src="modelo-bd-er.js"></script>
+</body>
+</html>

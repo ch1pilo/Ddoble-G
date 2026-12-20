@@ -1,0 +1,12 @@
+:root { --negro: #0d0f12; --hueso: #f4f2ee; --naranja: #e8551c; --gris: #9aa0a8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--hueso); color: var(--negro); font-family: "Geist", "Inter", system-ui, sans-serif; }
+header { padding: 24px 16px 8px; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 8px; }
+h1::before { content: ""; display: inline-block; width: 12px; height: 12px; background: var(--naranja); margin-right: 10px; }
+header p { color: #2b313a; margin: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.mermaid { background: #fff; border-radius: 12px; padding: 16px; overflow-x: auto; }
+.notas { margin-top: 20px; background: #fff; border-radius: 12px; padding: 16px 20px; }
+.notas h2 { font-size: 1.1rem; margin-top: 0; }
+code { font-family: "Geist Mono", ui-monospace, monospace; background: var(--hueso); padding: 1px 5px; border-radius: 4px; }
