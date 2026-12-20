@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Datos del comprobante{% endblock %}
+{% block contenido %}
+<a class="migas" href="{% url 'ajustes:menu' %}">{% icono "chevron-left" 16 %} Ajustes</a>
+<header class="encabezado"><div><h1>Datos del comprobante</h1><p>Lo que sale impreso en cada factura.</p></div></header>
+<div class="tarjeta" style="max-width:560px">
+  <form method="post">{% csrf_token %}
+    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+    <div class="acciones"><button class="boton" type="submit">Guardar</button></div>
+  </form>
+</div>
+{% endblock %}

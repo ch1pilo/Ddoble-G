@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}{{ cat.titulo }}{% endblock %}
+{% block contenido %}
+<a class="migas" href="{% url 'ajustes:lista' cat.slug %}">{% icono "chevron-left" 16 %} {{ cat.titulo }}</a>
+<header class="encabezado"><div><h1>{% if obj %}Editar {{ cat.singular }}{% else %}Nueva {{ cat.singular }}{% endif %}</h1></div></header>
+<div class="tarjeta" style="max-width:560px">
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="aviso">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+    <div class="acciones"><button class="boton" type="submit">Guardar</button><a class="boton suave" href="{% url 'ajustes:lista' cat.slug %}">Cancelar</a></div>
+  </form>
+</div>
+{% endblock %}

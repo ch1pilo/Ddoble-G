@@ -1,0 +1,141 @@
+from decimal import Decimal
+
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.db import models
+
+
+class Pais(models.Model):
+    nombre = models.CharField(max_length=60, unique=True)
+    codigo = models.CharField('código', max_length=6, unique=True,
+                              validators=[RegexValidator(r'^\+\d{1,4}$', 'Escriba el código con + y números, por ejemplo +58.')])
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'país'
+        verbose_name_plural = 'países'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return f'{self.nombre} ({self.codigo})'
+
+
+class PrefijoTelefono(models.Model):
+    class Tipo(models.TextChoices):
+        MOVIL = 'movil', 'Móvil'
+        FIJO = 'fijo', 'Fijo'
+
+    pais = models.ForeignKey(Pais, on_delete=models.PROTECT, related_name='prefijos')
+    codigo = models.CharField('código', max_length=6, validators=[RegexValidator(r'^\d{2,5}$', 'El prefijo solo lleva números.')])
+    tipo = models.CharField(max_length=5, choices=Tipo.choices, default=Tipo.MOVIL)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'prefijo telefónico'
+        verbose_name_plural = 'prefijos telefónicos'
+        ordering = ['pais__nombre', 'codigo']
+        constraints = [models.UniqueConstraint(fields=['pais', 'codigo'], name='prefijo_unico_por_pais',
+                                               violation_error_message='Ese prefijo ya existe en ese país.')]
+
+    def __str__(self):
+        return f'{self.pais.codigo} {self.codigo}'
+
+
+class Zona(models.Model):
+    class Modalidad(models.TextChoices):
+        RETIRO = 'retiro', 'Retiro'
+        ENVIO = 'envio', 'Envío'
+
+    nombre = models.CharField(max_length=80, unique=True)
+    modalidad = models.CharField(max_length=6, choices=Modalidad.choices)
+    activo = models.BooleanField(default=True)
+    motivo_desactivacion = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
+class Categoria(models.Model):
+    nombre = models.CharField(max_length=80, unique=True)
+    prefijo = models.CharField(max_length=3, unique=True)
+    ultimo_numero = models.PositiveIntegerField(default=0, help_text='Contador del correlativo (lo mueve el sistema al facturar).')
+    cuenta_compras = models.BooleanField('cuenta compras', default=False,
+                                         help_text='Si está activo, la factura muestra «N.ª compra» del cliente.')
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def save(self, *args, **kwargs):
+        self.prefijo = (self.prefijo or '').strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.nombre} ({self.prefijo})'
+
+
+class EstadoPedido(models.Model):
+    nombre = models.CharField(max_length=80, unique=True)
+    orden = models.PositiveSmallIntegerField(default=1)
+    es_final = models.BooleanField('es final', default=False)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'estado del pedido'
+        verbose_name_plural = 'estados del pedido'
+        ordering = ['orden', 'id']
+
+    def __str__(self):
+        return self.nombre
+
+
+class FormaPago(models.Model):
+    nombre = models.CharField(max_length=60, unique=True)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'forma de pago'
+        verbose_name_plural = 'formas de pago'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
+class EscalaDescuento(models.Model):
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name='escalas')
+    desde_compra = models.PositiveSmallIntegerField('desde la compra n.º', validators=[MinValueValidator(1)])
+    porcentaje = models.DecimalField(max_digits=5, decimal_places=2,
+                                     validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('100'))])
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'escala de descuento'
+        verbose_name_plural = 'escalas de descuento'
+        ordering = ['categoria__nombre', 'desde_compra']
+        constraints = [models.UniqueConstraint(fields=['categoria', 'desde_compra'], name='escala_unica_por_compra',
+                                               violation_error_message='Esa categoría ya tiene una escala desde esa compra.')]
+
+    def __str__(self):
+        return f'{self.categoria.nombre}: desde la compra {self.desde_compra} = {self.porcentaje}%'
+
+
+class Configuracion(models.Model):
+    clave = models.CharField(max_length=60, unique=True)
+    valor = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = 'configuración'
+        verbose_name_plural = 'configuraciones'
+        ordering = ['clave']
+        permissions = [('gestionar_ajustes', 'Puede entrar a Ajustes y editar los catálogos')]
+
+    def __str__(self):
+        return f'{self.clave} = {self.valor}'
+
+    @classmethod
+    def obtener(cls, clave, defecto=''):
+        valor = cls.objects.filter(clave=clave).values_list('valor', flat=True).first()
+        return defecto if valor is None else valor
