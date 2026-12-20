@@ -1,0 +1,1 @@
+<option value="">Elija el prefijo</option>{% for p in prefijos %}<option value="{{ p.pk }}">{{ p.codigo }}{% if p.tipo == 'fijo' %} (fijo){% endif %}</option>{% endfor %}

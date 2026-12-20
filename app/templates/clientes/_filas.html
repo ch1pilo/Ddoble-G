@@ -1,0 +1,13 @@
+{% load iconos %}
+{% for c in clientes %}
+<a class="fila-cliente{% if not c.activo %} apagada{% endif %}" href="{% url 'clientes:ficha' c.pk %}">
+  <div class="fc-nombre"><strong>{{ c.nombre }} {{ c.apellido }}</strong><span class="fc-tel">{{ c.telefono }}</span></div>
+  <div class="fc-zona"><span>{{ c.zona.nombre }}</span>
+    <span class="insignia {{ c.zona.modalidad }}">{{ c.zona.get_modalidad_display }}</span>
+    {% if not c.activo %}<span class="insignia inactivo">Inactivo</span>{% endif %}</div>
+  <div class="fc-cifras"><span>Saldo <b>—</b></span><span>Compras <b>—</b></span></div>
+  <span class="chev">{% icono "chevron-right" 18 %}</span>
+</a>
+{% empty %}
+<div class="tarjeta vacio">{% icono "users" 36 %}<p>No hay clientes con esos filtros.</p></div>
+{% endfor %}

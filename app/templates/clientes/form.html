@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block titulo %}{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}{% endblock %}
+{% block contenido %}{% include "clientes/_form.html" %}{% endblock %}

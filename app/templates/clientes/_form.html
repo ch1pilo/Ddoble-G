@@ -1,0 +1,37 @@
+{% load iconos %}
+<div{% if modal %} class="hoja-fondo"{% endif %}>
+<section class="hoja{% if not modal %} hoja-pagina{% endif %}" role="dialog" aria-labelledby="hoja-titulo">
+  <header class="hoja-cab">
+    <h2 id="hoja-titulo">{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}</h2>
+    {% if modal %}<button type="button" class="icono-btn" data-cerrar-hoja aria-label="Cerrar">{% icono "x" 22 %}</button>
+    {% else %}<a class="icono-btn" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}" aria-label="Cerrar">{% icono "x" 22 %}</a>{% endif %}
+  </header>
+  <form method="post" action="{{ request.path }}" novalidate{% if modal %} hx-post="{{ request.path }}" hx-target="#hoja" hx-swap="innerHTML"{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="aviso">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    <div class="fila-campos dos">
+      {% include "_campo.html" with campo=form.nombre %}
+      {% include "_campo.html" with campo=form.apellido %}
+    </div>
+    <p class="etiqueta">Teléfono</p>
+    <div class="fila-campos dos">
+      {% include "_campo.html" with campo=form.pais %}
+      {% include "_campo.html" with campo=form.prefijo_telefono %}
+    </div>
+    {% include "_campo.html" with campo=form.numero %}
+    <div class="vista-previa" aria-live="polite"
+         hx-get="{% url 'clientes:vista_previa' %}" hx-include="closest form" hx-target="this" hx-swap="innerHTML"
+         hx-trigger="load, input from:#id_numero, change from:#id_prefijo_telefono, htmx:afterSwap from:#id_prefijo_telefono"></div>
+    <p class="etiqueta">Zona</p>
+    {% include "_campo.html" with campo=form.zona %}
+    <div class="nota-zona" aria-live="polite"
+         hx-get="{% url 'clientes:zona_modalidad' %}" hx-include="closest form" hx-target="this" hx-swap="innerHTML"
+         hx-trigger="load, change from:#id_zona"></div>
+    <div class="acciones">
+      <button class="boton" type="submit">{% if cliente %}Guardar cambios{% else %}Crear cliente{% endif %}</button>
+      {% if modal %}<button class="boton suave" type="button" data-cerrar-hoja>Cancelar</button>
+      {% else %}<a class="boton suave" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</section>
+</div>

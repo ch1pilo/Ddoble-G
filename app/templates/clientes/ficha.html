@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}{{ cliente }}{% endblock %}
+{% block contenido %}
+<a class="migas" href="{% url 'clientes:lista' %}">{% icono "chevron-left" 16 %} Clientes</a>
+<header class="encabezado">
+  <div><h1>{{ cliente.nombre }} {{ cliente.apellido }}</h1>
+    {% if not cliente.activo %}<p><span class="insignia inactivo">Inactivo</span></p>{% endif %}</div>
+  {% if perms.clientes.change_cliente %}
+  <a class="boton suave" href="{% url 'clientes:editar' cliente.pk %}" hx-get="{% url 'clientes:editar' cliente.pk %}" hx-target="#hoja" hx-swap="innerHTML">{% icono "pencil" 16 %} Editar</a>
+  {% endif %}
+</header>
+<div class="dos-col">
+  <section class="tarjeta">
+    <p class="etiqueta">Datos</p>
+    <dl class="datos">
+      <div><dt>Teléfono</dt><dd>{{ cliente.telefono }}</dd></div>
+      <div><dt>WhatsApp</dt><dd><a href="https://wa.me/{{ cliente.whatsapp }}" target="_blank" rel="noopener">{{ cliente.whatsapp }}</a></dd></div>
+      <div><dt>Zona</dt><dd>{{ cliente.zona.nombre }} <span class="insignia {{ cliente.zona.modalidad }}">{{ cliente.zona.get_modalidad_display }}</span></dd></div>
+      <div><dt>Cliente desde</dt><dd>{{ cliente.creado|date:"d/m/Y" }}</dd></div>
+      {% if not cliente.activo %}<div><dt>Motivo de desactivación</dt><dd>{{ cliente.motivo_desactivacion }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="tarjeta">
+    <p class="etiqueta">Cuenta</p>
+    <dl class="datos"><div><dt>Saldo</dt><dd>—</dd></div><div><dt>Compras</dt><dd>—</dd></div></dl>
+  </section>
+</div>
+{% if perms.clientes.desactivar_cliente %}
+<section class="tarjeta" style="margin-top:14px">
+  {% if cliente.activo %}
+  <details class="desactivar"{% if request.GET.motivo %} open{% endif %}>
+    <summary class="boton peligro chico">{% icono "power" 16 %} Desactivar cliente</summary>
+    <form method="post" action="{% url 'clientes:desactivar' cliente.pk %}">{% csrf_token %}
+      <div class="campo"><label for="motivo">Motivo (obligatorio)</label><input type="text" id="motivo" name="motivo" maxlength="255" required></div>
+      <button class="boton peligro" type="submit">Confirmar desactivación</button>
+    </form>
+  </details>
+  {% else %}
+  <form method="post" action="{% url 'clientes:activar' cliente.pk %}">{% csrf_token %}<button class="boton" type="submit">{% icono "check" 16 %} Reactivar cliente</button></form>
+  {% endif %}
+</section>
+{% endif %}
+<div id="hoja"></div>
+{% endblock %}

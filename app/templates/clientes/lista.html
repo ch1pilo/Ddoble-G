@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<header class="encabezado">
+  <div><h1>Clientes</h1></div>
+  {% if perms.clientes.add_cliente %}
+  <a class="boton" href="{% url 'clientes:nuevo' %}" hx-get="{% url 'clientes:nuevo' %}" hx-target="#hoja" hx-swap="innerHTML">{% icono "plus" 18 %} Nuevo</a>
+  {% endif %}
+</header>
+
+<form class="buscador" method="get" action="{% url 'clientes:lista' %}" role="search"
+      hx-get="{% url 'clientes:lista' %}" hx-target="#filas" hx-swap="innerHTML" hx-push-url="false"
+      hx-trigger="input changed delay:250ms from:#q, change from:#zona, change from:#estado">
+  <div class="caja">{% icono "search" 18 %}<label class="oculto-visual" for="q">Buscar</label>
+    <input type="search" id="q" name="q" value="{{ q }}" placeholder="Nombre, apellido o teléfono" autocomplete="off"></div>
+  <div class="filtros">
+    <div><label class="oculto-visual" for="zona">Zona</label>
+      <select id="zona" name="zona"><option value="">Todas las zonas</option>
+        {% for z in zonas %}<option value="{{ z.pk }}"{% if z.pk == zona_sel %} selected{% endif %}>{{ z.nombre }}</option>{% endfor %}
+      </select></div>
+    <div><label class="oculto-visual" for="estado">Estado</label>
+      <select id="estado" name="estado">
+        <option value="activos"{% if estado == 'activos' %} selected{% endif %}>Activos</option>
+        <option value="inactivos"{% if estado == 'inactivos' %} selected{% endif %}>Inactivos</option>
+        <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos</option>
+      </select></div>
+  </div>
+  <noscript><button class="boton suave" type="submit">Buscar</button></noscript>
+</form>
+
+<div class="fc-cabecera" aria-hidden="true"><span>Cliente</span><span>Zona</span><span>Saldo</span><span>Compras</span><span></span></div>
+<div id="filas">{% include "clientes/_filas.html" %}</div>
+<div id="hoja"></div>
+{% endblock %}
