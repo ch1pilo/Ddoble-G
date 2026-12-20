@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facturas · Maqueta Doble G collection</title>
+<link rel="stylesheet" href="css/marca.css">
+</head>
+<body>
+<div class="app">
+<aside class="lateral" aria-label="Menú principal"><!-- LOGO PROVISIONAL: reemplazar por el SVG real -->
+<div class="marca"><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#83A5CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14v22"/><path d="M24 20C20 8 8 7 6 12c-1.500 4 4 11 18 8z"/><path d="M24 24C14 24 8 31 11 36c3 3.500 11 1 13-7"/><path d="M24 20c4-12 16-13 18-8 1.500 4-4 11-18 8z"/><path d="M24 24c10 0 16 7 13 12-3 3.500-11 1-13-7"/><path d="M23 14c-1-3-2-4.500-4-5.500M25 14c1-3 2-4.500 4-5.500"/></svg><div class="nombre">Doble G<small>collection</small></div></div>
+  <a class="enl activo" href="facturas.html"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span>Facturas</span></a><a class="enl" href="clientes.html"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.2a3.3 3.3 0 010 5.6M18 14.3c2 .7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span></a>
+  <a class="enl nueva-d" href="nueva-factura.html"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva factura</span></a>
+  <a class="enl" href="tasa.html"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg><span>Tasa</span></a><a class="enl" href="ajustes.html"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a>
+  <div class="pie"><b>Georgina</b>Administradora</div></aside>
+<main class="principal">
+<header class="barra-sup"><!-- LOGO PROVISIONAL: reemplazar por el SVG real -->
+<div class="marca"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#83A5CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14v22"/><path d="M24 20C20 8 8 7 6 12c-1.500 4 4 11 18 8z"/><path d="M24 24C14 24 8 31 11 36c3 3.500 11 1 13-7"/><path d="M24 20c4-12 16-13 18-8 1.500 4-4 11-18 8z"/><path d="M24 24c10 0 16 7 13 12-3 3.500-11 1-13-7"/><path d="M23 14c-1-3-2-4.500-4-5.500M25 14c1-3 2-4.500 4-5.500"/></svg><div class="nombre">Doble G<small>collection</small></div></div><h1>Facturas</h1></header>
+<section class="tarjeta crema por-cobrar" aria-label="Por cobrar"><div><p class="etiqueta" style="margin:0 0 6px">Por cobrar</p><div class="cifra">558,90 $</div><div class="bs">Bs 23.474,47</div></div><div class="cuenta">4 facturas<br>con saldo</div></section>
+<div class="busca"><div class="campo-busca"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Cliente, código o teléfono" aria-label="Buscar"></div><button class="btn-icono" data-toggle="filtros" aria-expanded="false" aria-label="Filtros"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div>
+<div class="chips" role="group" aria-label="Tienda"><button class="chip activo">Todas</button><button class="chip">Shein</button><button class="chip">Temu</button><button class="chip">Ali·Amazon</button><button class="chip">Borradores</button></div>
+<div class="panel oculto" id="filtros">
+  <div class="campo"><label for="f-ped">Estado del pedido</label><select id="f-ped"><option>Todos</option><option>Pendiente por procesar</option><option>En vía</option><option>Disponible para retirar</option><option>Disponible para enviar</option><option>Entregado / enviado</option></select></div>
+  <div class="campo"><label for="f-pago">Estado de pago</label><select id="f-pago"><option>Todos</option><option>Pendiente</option><option>Parcialmente pagado</option><option>Pagado</option></select></div></div>
+<div class="mes"><h2>Diciembre</h2><span>5 facturas</span></div><a class="item" href="nueva-factura.html">
+  <div class="fila"><div><div class="cod borrador">Borrador · Shein</div><div class="cli">Andrea Camargo</div></div><span class="monto"><b>193,65 $</b><small>Bs 8.133,53</small></span></div>
+  <div class="meta"><span>20/12 · Sin facturar</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq borrador">Borrador</span><span>Shein</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">S13</div><div class="cli">Luisa Paz</div></div><span class="monto"><b>186,40 $</b><small>Bs 7.829,02</small></span></div>
+  <div class="meta"><span>19/12 · En vía</span><span class="resta">Resta 86,40 $</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq parcial">Parcialmente pagado</span><span>Shein</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">S12</div><div class="cli">Carla Méndez</div></div><span class="monto"><b>342,00 $</b><small>Bs 14.364,41</small></span></div>
+  <div class="meta"><span>17/12 · Pendiente por procesar</span><span class="resta">Resta 342,00 $</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq pendiente">Pendiente</span><span>Shein</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">T05</div><div class="cli">Andrea Camargo</div></div><span class="monto"><b>94,00 $</b><small>Bs 3.948,11</small></span></div>
+  <div class="meta"><span>14/12 · Disponible para retirar</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq pagado">Pagado</span><span>Temu</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">A03</div><div class="cli">Andrea Camargo</div></div><span class="monto"><b>128,60 $</b><small>Bs 5.401,35</small></span></div>
+  <div class="meta"><span>02/12 · Disponible para enviar</span><span class="resta">Resta 68,60 $</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq parcial">Parcialmente pagado</span><span>Ali·Amazon</span></div>
+</a><div class="mes"><h2>Noviembre</h2><span>3 facturas</span></div><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">S11</div><div class="cli">Andrea Camargo</div></div><span class="monto"><b>175,20 $</b><small>Bs 7.358,61</small></span></div>
+  <div class="meta"><span>28/11 · Entregado</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq pagado">Pagado</span><span>Shein</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">T04</div><div class="cli">Daniela Ríos</div></div><span class="monto"><b>61,90 $</b><small>Bs 2.599,87</small></span></div>
+  <div class="meta"><span>25/11 · En vía</span><span class="resta">Resta 61,90 $</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq pendiente">Pendiente</span><span>Temu</span></div>
+</a><a class="item" href="factura.html">
+  <div class="fila"><div><div class="cod">A02</div><div class="cli">María Figueredo</div></div><span class="monto"><b>210,00 $</b><small>Bs 8.820,25</small></span></div>
+  <div class="meta"><span>10/11 · Entregado</span></div>
+  <div class="meta" style="margin-top:8px"><span class="etq pagado">Pagado</span><span>Ali·Amazon</span></div>
+</a>
+</main>
+<nav class="nav-inf" aria-label="Menú principal"><a href="facturas.html" class="activo" aria-current="page"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span>Facturas</span></a><a href="clientes.html"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.2a3.3 3.3 0 010 5.6M18 14.3c2 .7 3.5 2.6 3.5 5.7"/></svg><span>Clientes</span></a><a class="nueva" href="nueva-factura.html"><span class="circulo"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="t">Nueva</span></a><a href="tasa.html"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg><span>Tasa</span></a><a href="ajustes.html"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a></nav>
+</div>
+<script src="js/maqueta.js"></script>
+
+</body>
+</html>
