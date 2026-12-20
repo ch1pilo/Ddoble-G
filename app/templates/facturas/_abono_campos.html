@@ -1,0 +1,19 @@
+{% load formato %}<div id="abono-campos">
+  <div class="campo"><span class="lbl" id="lbl-moneda" style="font-size:13px;font-weight:500">Moneda del abono</span>
+    <div class="segmento" role="radiogroup" aria-labelledby="lbl-moneda">
+      <label><input type="radio" name="moneda" value="USD"{% if raw.moneda == 'USD' %} checked{% endif %} hx-post="{% url 'facturas:abono_campos' f.pk %}" hx-trigger="change" hx-include="#form-abono" hx-target="#abono-campos" hx-swap="outerHTML">Dólares $</label>
+      <label><input type="radio" name="moneda" value="VES"{% if raw.moneda == 'VES' %} checked{% endif %} hx-post="{% url 'facturas:abono_campos' f.pk %}" hx-trigger="change" hx-include="#form-abono" hx-target="#abono-campos" hx-swap="outerHTML">Bolívares Bs</label>
+    </div></div>
+  <div class="campo"><label for="monto">Monto en {% if raw.moneda == 'VES' %}Bs{% else %}${% endif %}</label>
+    <input id="monto" name="monto" value="{{ raw.monto_txt }}" inputmode="decimal" autocomplete="off" placeholder="0,00"
+           hx-post="{% url 'facturas:abono_vista' f.pk %}" hx-trigger="input changed delay:250ms" hx-include="#form-abono" hx-target="#abono-previa" hx-swap="innerHTML"></div>
+  <div class="campo"><label for="fp">Forma de pago</label>
+    <select id="fp" name="forma_pago" hx-post="{% url 'facturas:abono_campos' f.pk %}" hx-trigger="change" hx-include="#form-abono" hx-target="#abono-campos" hx-swap="outerHTML">
+      {% for fp in formas %}<option value="{{ fp.pk }}"{% if forma and fp.pk == forma.pk %} selected{% endif %}>{{ fp.nombre }}</option>{% empty %}<option value="">No hay formas de pago activas para esta moneda</option>{% endfor %}
+    </select></div>
+  <div class="campo"><label for="ref">Referencia{% if forma.pide_referencia %} *{% else %} (opcional){% endif %}</label>
+    <input id="ref" name="referencia" value="{{ raw.referencia }}" maxlength="60" autocomplete="off"{% if forma.pide_referencia %} required{% endif %}>
+    {% if forma.pide_referencia %}<span class="ayuda">Obligatoria para esta forma de pago</span>{% endif %}</div>
+  <div class="campo"><label for="fe">Fecha</label><input id="fe" value="{% now 'd/m/Y' %}" readonly><span class="ayuda">Se usa la tasa del día del abono.</span></div>
+  {% if oob %}<div id="abono-previa" hx-swap-oob="innerHTML">{% include "facturas/_abono_previa.html" %}</div>{% endif %}
+</div>

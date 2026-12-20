@@ -199,7 +199,8 @@ def detalle(request, pk):
         'puede_editar': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.change_factura'),
         'puede_convertir': factura.es_borrador and not factura.anulada and u.has_perm('facturas.convertir_factura'),
         'puede_anular': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura'),
-        'puede_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.registrar_abono'),
+        'puede_abono': factura.con_saldo and u.has_perm('facturas.registrar_abono'),
+        'puede_anular_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.anular_abono'),
         'puede_comprobante': factura.es_emitida and not factura.anulada and u.has_perm('facturas.generar_comprobante'),
     }
     contexto.update(_extra_detalle(request, factura))
@@ -213,7 +214,8 @@ def _extra_detalle(request, factura):
     actual = factura.estado_pedido
     opciones = EstadoPedido.objects.filter(activo=True).exclude(pk=actual.pk if actual else None).order_by('orden', 'id')
     puede = (not factura.anulada and u.has_perm('facturas.cambiar_estado') and not (actual and actual.es_final) and opciones.exists())
-    return {'historial': factura.historial.select_related('estado_nuevo', 'usuario'), 'puede_estado': puede, 'opciones_estado': opciones}
+    return {'historial': factura.historial.select_related('estado_nuevo', 'usuario'), 'puede_estado': puede, 'opciones_estado': opciones,
+            'abonos': factura.abonos.select_related('forma_pago')}
 
 
 @require_POST

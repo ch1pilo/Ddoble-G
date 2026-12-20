@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load iconos formato %}
+{% block titulo %}Registrar abono{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'facturas:detalle' f.pk %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Registrar abono</h1></header>
+<form method="post" id="form-abono" action="{% url 'facturas:abono' f.pk %}" novalidate>
+  {% csrf_token %}
+  <div class="tarjeta" style="display:flex;justify-content:space-between;align-items:center"><div>
+    <div class="cod-grande" style="font-size:24px">{{ f.codigo }} · {{ f.cliente }}</div>
+    <div class="peq suave">Saldo actual {{ f.saldo|dolar }}</div></div></div>
+  {% for e in errores %}<div class="aviso error">{% icono "alert" %}<span>{{ e }}</span></div>{% endfor %}
+  <section class="tarjeta">
+    {% include "facturas/_abono_campos.html" %}
+  </section>
+  <section class="tarjeta"><div id="abono-previa" aria-live="polite">{% include "facturas/_abono_previa.html" %}</div></section>
+  <div class="btns"><button class="btn bloque" type="submit">Guardar abono</button><a class="btn sec bloque" href="{% url 'facturas:detalle' f.pk %}">Cancelar</a></div>
+</form>
+{% endblock %}
