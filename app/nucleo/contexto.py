@@ -1,6 +1,6 @@
 from catalogos.models import Configuracion
 
-PERMISOS_AJUSTES = ('catalogos.gestionar_ajustes', 'cuentas.gestionar_grupos', 'auth.view_user')
+PERMISOS_AJUSTES = ('catalogos.gestionar_ajustes', 'cuentas.gestionar_grupos', 'auth.view_user', 'bitacora.view_bitacora')
 
 
 def tienda(request):

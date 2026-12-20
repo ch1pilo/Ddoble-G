@@ -4,15 +4,19 @@
 {% block contenido %}
 <header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Usuarios</h1>
   {% if perms.auth.add_user %}<a class="btn chico" href="{% url 'ajustes:usuario_nuevo' %}">+ Nuevo usuario</a>{% endif %}</header>
+<p class="peq suave" style="margin-bottom:10px">Quién entra al sistema y con qué grupo. Los permisos los da el grupo.</p>
 {% for u in usuarios %}
 <div class="item{% if not u.is_active %} apagado{% endif %}">
-  <div class="fila centro"><div><div class="cli grande">{{ u.username }}{% if u.get_full_name %} · {{ u.get_full_name }}{% endif %}</div>
-    <div class="peq suave">Grupo: {% for g in u.groups.all %}{{ g.name }}{% empty %}sin grupo{% endfor %}</div></div>
+  <div class="fila centro"><div><div class="cli grande">{{ u.get_full_name|default:u.username }}{% if u.pk == request.user.pk %} <span class="etq neutra">Tú</span>{% endif %}</div>
+    <div class="peq suave">Usuario: {{ u.username }}</div>
+    <div class="peq suave">Grupo: {% for g in u.groups.all %}{{ g.name }}{% empty %}sin grupo{% endfor %}</div>
+    {% if not u.is_active and u.motivo %}<div class="peq suave">Motivo: {{ u.motivo }}</div>{% endif %}</div>
     {% if u.is_active %}<span class="etq pagado">Activo</span>{% else %}<span class="etq inactivo">Inactivo</span>{% endif %}</div>
   {% if puede_editar %}
   <div class="acciones-fila">
     <a class="btn sec chico" href="{% url 'ajustes:usuario_editar' u.pk %}">Editar</a>
-    {% if u.is_active %}
+    {% if u.pk == request.user.pk %}
+    {% elif u.is_active %}
     <details class="motivo"><summary class="btn peligro chico">Desactivar</summary>
       <form method="post" action="{% url 'ajustes:usuario_desactivar' u.pk %}">{% csrf_token %}
         <input type="text" name="motivo" placeholder="Motivo (obligatorio)" maxlength="255" required aria-label="Motivo">
@@ -21,6 +25,7 @@
     <form class="en-linea" method="post" action="{% url 'ajustes:usuario_activar' u.pk %}">{% csrf_token %}<button class="btn sec chico" type="submit">Reactivar</button></form>
     {% endif %}
   </div>
+  {% if u.pk == request.user.pk %}<p class="peq suave" style="margin-top:8px">No puedes desactivarte a ti misma.</p>{% endif %}
   {% endif %}
 </div>
 {% empty %}<div class="tarjeta contenido-vacio">Todavía no hay usuarios.</div>{% endfor %}

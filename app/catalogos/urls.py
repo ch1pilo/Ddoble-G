@@ -1,11 +1,14 @@
 from django.urls import include, path
 
+from bitacora import views as views_bitacora
+
 from . import views, views_estados
 
 app_name = 'ajustes'
 urlpatterns = [
     path('', views.menu, name='menu'),
     path('comprobante/', views.comprobante, name='comprobante'),
+    path('bitacora/', views_bitacora.lista, name='bitacora'),
     path('usuarios/', include('cuentas.urls_usuarios')),
     path('grupos/', include('cuentas.urls_grupos')),
     path('estados/', views_estados.estados, name='estados'),

@@ -11,7 +11,8 @@ from nucleo.permisos import permiso_requerido
 
 from .ajustes import CATALOGOS, MENU
 from .forms import ComprobanteForm, MotivoForm
-from .models import Configuracion
+from .models import Configuracion, Pais
+from .tienda import datos_tienda, guardar_logo
 
 AJUSTES = 'catalogos.gestionar_ajustes'
 
@@ -38,6 +39,9 @@ def menu(request):
 @permiso_requerido(AJUSTES)
 def lista(request, slug):
     cat = _catalogo(slug)
+    if slug == 'paises':
+        paises = Pais.objects.prefetch_related('prefijos').all()
+        return render(request, 'ajustes/paises.html', {'seccion': 'ajustes', 'cat': cat, 'paises': paises})
     objetos = cat.modelo.objects.all()
     filas = []
     for o in objetos:
@@ -50,7 +54,10 @@ def lista(request, slug):
 def editar(request, slug, pk=None):
     cat = _catalogo(slug)
     obj = get_object_or_404(cat.modelo, pk=pk) if pk else None
-    form = cat.formulario(request.POST or None, instance=obj)
+    inicial = {}
+    if obj is None and slug == 'prefijos' and (request.GET.get('pais') or '').isdigit():
+        inicial['pais'] = int(request.GET['pais'])  # «+ Agregar prefijo» desde la tarjeta de un país
+    form = cat.formulario(request.POST or None, instance=obj, initial=inicial)
     if request.method == 'POST' and form.is_valid():
         bit.guardar_formulario(request.user, form)
         messages.success(request, f'Se guardó: {form.instance}.')
@@ -83,10 +90,15 @@ def activar(request, slug, pk):
 
 @permiso_requerido(AJUSTES)
 def comprobante(request):
-    inicial = {'nombre_tienda': Configuracion.obtener('nombre_tienda'), 'telefono_tienda': Configuracion.obtener('telefono_tienda')}
-    form = ComprobanteForm(request.POST or None, initial=inicial)
+    t = datos_tienda()
+    inicial = {'nombre_tienda': t['nombre'], 'telefono_tienda': t['telefono'], 'rif_tienda': t['rif'],
+               'direccion_tienda': t['direccion'], 'nota_pie': t['nota']}
+    form = ComprobanteForm(request.POST or None, request.FILES or None, initial=inicial)
     if request.method == 'POST' and form.is_valid():
-        for clave, valor in form.cleaned_data.items():
+        valores = {c: v for c, v in form.cleaned_data.items() if c != 'logo'}
+        if form.cleaned_data.get('logo'):
+            valores['logo_tienda'] = guardar_logo(form.cleaned_data['logo'])
+        for clave, valor in valores.items():
             conf, creada = Configuracion.objects.get_or_create(clave=clave, defaults={'valor': valor})
             if creada:
                 bit.registrar(request.user, 'crear', conf, None, bit.instantanea(conf))
@@ -95,6 +107,6 @@ def comprobante(request):
                 conf.valor = valor
                 conf.save(update_fields=['valor'])
                 bit.registrar(request.user, 'editar', conf, antes, bit.instantanea(conf))
-        messages.success(request, 'Datos del comprobante guardados.')
+        messages.success(request, 'Datos de la tienda guardados.')
         return redirect('ajustes:comprobante')
-    return render(request, 'ajustes/comprobante.html', {'seccion': 'ajustes', 'form': form})
+    return render(request, 'ajustes/comprobante.html', {'seccion': 'ajustes', 'form': form, 'tienda': t})

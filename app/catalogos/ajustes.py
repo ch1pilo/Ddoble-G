@@ -52,4 +52,5 @@ MENU = [
     ('Países y prefijos', 'globe', 'ajustes:lista', 'paises', AJUSTES),
     ('Usuarios', 'users', 'ajustes:usuarios', None, 'auth.view_user'),
     ('Grupos y permisos', 'shield', 'ajustes:grupos', None, 'cuentas.gestionar_grupos'),
+    ('Bitácora', 'file-text', 'ajustes:bitacora', None, 'bitacora.view_bitacora'),
 ]

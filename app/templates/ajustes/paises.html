@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Países y prefijos{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Países y prefijos</h1>
+  <a class="btn chico" href="{% url 'ajustes:nuevo' 'paises' %}">+ Nuevo país</a></header>
+<p class="peq suave" style="margin-bottom:10px">Con esto el teléfono del cliente se arma como +58 412 5512830.</p>
+{% for p in paises %}
+<div class="item{% if not p.activo %} apagado{% endif %}">
+  <div class="fila centro"><div><div class="cli grande">{{ p.nombre }} <span class="tienda-tag" style="width:auto;min-width:22px;padding:0 6px">{{ p.codigo }}</span></div>
+    {% with n=p.prefijos.all|length %}<div class="peq suave">{{ n }} prefijo{{ n|pluralize }}</div>{% endwith %}
+    {% if p.activo == False and p.motivo_desactivacion %}<div class="peq suave">Motivo: {{ p.motivo_desactivacion }}</div>{% endif %}</div>
+    {% if p.activo %}<span class="etq pagado">Activo</span>{% else %}<span class="etq inactivo">Inactivo</span>{% endif %}</div>
+  <div class="chips">{% for x in p.prefijos.all %}<a class="chip{% if not x.activo %} apagado{% endif %}" href="{% url 'ajustes:editar' 'prefijos' x.pk %}"><b>{{ x.codigo }}</b><span class="peq suave">{{ x.get_tipo_display }}{% if not x.activo %} · inactivo{% endif %}</span></a>{% endfor %}</div>
+  <div class="acciones-fila">
+    <a class="btn sec chico" href="{% url 'ajustes:nuevo' 'prefijos' %}?pais={{ p.pk }}">+ Agregar prefijo</a>
+    <a class="btn sec chico" href="{% url 'ajustes:editar' 'paises' p.pk %}">Editar país</a>
+    <a class="btn sec chico" href="{% url 'ajustes:lista' 'prefijos' %}">Desactivar un prefijo</a>
+    {% if p.activo %}
+    <details class="motivo"><summary class="btn peligro chico">Desactivar país</summary>
+      <form method="post" action="{% url 'ajustes:desactivar' 'paises' p.pk %}">{% csrf_token %}
+        <input type="text" name="motivo" placeholder="Motivo de la desactivación (obligatorio)" maxlength="255" required aria-label="Motivo">
+        <button class="btn peligro chico" type="submit">Confirmar</button>
+        <p class="peq suave">No se borra: se conserva el historial y se puede reactivar.</p></form></details>
+    {% else %}
+    <form class="en-linea" method="post" action="{% url 'ajustes:activar' 'paises' p.pk %}">{% csrf_token %}<button class="btn sec chico" type="submit">Reactivar</button></form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}<div class="tarjeta contenido-vacio">Todavía no hay países. Use «+ Nuevo país».</div>{% endfor %}
+{% endblock %}
