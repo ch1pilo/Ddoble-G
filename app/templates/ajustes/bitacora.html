@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Bitácora{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Bitácora</h1></header>
+<p class="peq suave" style="margin-bottom:10px">Solo lectura: quién hizo qué y cuándo. Nada se puede editar ni borrar aquí.</p>
+<form method="get" action="{% url 'ajustes:bitacora' %}">
+  <div class="busca"><div class="campo-busca">{% icono "search" 20 %}<input type="search" name="q" value="{{ filtros.q }}" placeholder="Buscar en la bitácora" aria-label="Buscar"></div>
+    <button class="btn-icono" type="button" data-toggle="filtros" aria-expanded="{% if hay_filtros and not filtros.q or filtros.usuario or filtros.modulo or filtros.desde or filtros.hasta %}true{% else %}false{% endif %}" aria-label="Filtros">{% icono "list" 20 %}</button></div>
+  <div class="panel{% if not filtros.usuario and not filtros.modulo and not filtros.desde and not filtros.hasta %} oculto{% endif %}" id="filtros">
+    <div class="campo"><label for="f-u">Usuario</label><select id="f-u" name="usuario"><option value="">Todos</option>{% for u in usuarios %}<option value="{{ u.pk }}"{% if filtros.usuario == u.pk|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="f-m">Módulo</label><select id="f-m" name="modulo"><option value="">Todos</option>{% for m in modulos %}<option{% if filtros.modulo == m %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="dos"><div class="campo"><label for="f-d">Desde</label><input id="f-d" name="desde" type="date" value="{{ filtros.desde }}"></div>
+      <div class="campo"><label for="f-h">Hasta</label><input id="f-h" name="hasta" type="date" value="{{ filtros.hasta }}"></div></div>
+    <div style="display:flex;gap:8px"><button class="btn chico" type="submit">Aplicar filtros</button>{% if hay_filtros %}<a class="btn sec chico" href="{% url 'ajustes:bitacora' %}">Quitar filtros</a>{% endif %}</div>
+  </div>
+</form>
+{% for g in grupos %}
+<div class="mes"><h2>{{ g.titulo }}</h2><span>{{ g.filas|length }} movimiento{{ g.filas|length|pluralize }}</span></div>
+{% for f in g.filas %}
+<div class="item"><div class="fila"><div>
+  <div class="cli" style="font-size:15px">{{ f.frase }}{% if f.nombre %} {% if f.enlace %}<a href="{{ f.enlace }}" style="text-decoration:underline">{{ f.nombre }}</a>{% else %}<b>{{ f.nombre }}</b>{% endif %}{% endif %}</div>
+  {% for etiqueta, antes, despues in f.cambios %}<div class="peq" style="margin-top:4px"><span class="suave">{{ etiqueta }}:</span> <span class="suave" style="text-decoration:line-through">{{ antes }}</span> → <b style="font-weight:600">{{ despues }}</b></div>{% endfor %}
+  {% if f.motivo %}<div class="peq vino" style="margin-top:4px">Motivo: {{ f.motivo }}</div>{% endif %}
+  </div><span class="peq suave" style="white-space:nowrap">{{ f.hora|date:"g:i a" }}</span></div>
+  <div class="peq suave" style="margin-top:6px">{{ f.usuario }} · {{ f.modulo }}</div></div>
+{% endfor %}
+{% empty %}<div class="tarjeta contenido-vacio">{% icono "search" 32 %}<p>Sin movimientos con esos filtros.</p></div>{% endfor %}
+{% if pagina.has_other_pages %}<nav class="paginas" aria-label="Más movimientos" style="display:flex;gap:8px;justify-content:center;margin:14px 0">
+  {% if pagina.has_previous %}<a class="btn sec chico" href="?{% if query_base %}{{ query_base }}&{% endif %}pagina={{ pagina.previous_page_number }}">Anteriores</a>{% endif %}
+  <span class="peq suave" style="align-self:center">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ total }} movimientos</span>
+  {% if pagina.has_next %}<a class="btn sec chico" href="?{% if query_base %}{{ query_base }}&{% endif %}pagina={{ pagina.next_page_number }}">Siguientes</a>{% endif %}</nav>{% endif %}
+{% endblock %}

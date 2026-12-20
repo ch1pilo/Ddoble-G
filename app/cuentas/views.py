@@ -38,8 +38,16 @@ def _foto(usuario):
 
 @permiso_requerido('auth.view_user')
 def usuarios(request):
+    lista = list(_gestionables())
+    # motivo de la última desactivación de cada usuario inactivo (sale de la bitácora)
+    motivos = {}
+    for b in Bitacora.objects.filter(tabla='auth_user', accion=Bitacora.Accion.DESACTIVAR,
+                                     registro_id__in=[u.pk for u in lista if not u.is_active]).order_by('fecha', 'id'):
+        motivos[b.registro_id] = b.motivo
+    for u in lista:
+        u.motivo = motivos.get(u.pk, '')
     return render(request, 'ajustes/usuarios.html', {
-        'seccion': 'ajustes', 'usuarios': _gestionables(),
+        'seccion': 'ajustes', 'usuarios': lista,
         'puede_editar': request.user.has_perm('auth.change_user')})
 
 
@@ -76,7 +84,7 @@ def usuario_desactivar(request, pk):
     try:
         motivo = bit.exigir_motivo(request.POST.get('motivo'))
         if obj.pk == request.user.pk:
-            raise bit.ReglaNegocioError('No puede desactivarse a sí mismo.')
+            raise bit.ReglaNegocioError('No puedes desactivarte a ti misma.')
         with transaction.atomic():
             antes = _foto(obj)
             obj.is_active = False

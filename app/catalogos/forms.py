@@ -49,15 +49,28 @@ class PrefijoForm(forms.ModelForm):
 
 
 class ComprobanteForm(forms.Form):
+    """Datos de la tienda que salen en el comprobante (se guardan en Configuracion; el logo, en disco como WebP)."""
     nombre_tienda = forms.CharField(label='Nombre de la tienda', max_length=120)
-    telefono_tienda = forms.CharField(label='Teléfono de la tienda', max_length=20,
-                                      help_text='Con código de país, por ejemplo +584127802731.')
+    telefono_tienda = forms.CharField(label='Teléfono', max_length=20, help_text='Con código de país, por ejemplo +584127802731.')
+    rif_tienda = forms.CharField(label='RIF (opcional)', max_length=20, required=False, widget=forms.TextInput(attrs={'placeholder': 'J-00000000-0'}))
+    direccion_tienda = forms.CharField(label='Dirección corta', max_length=120, required=False, widget=forms.TextInput(attrs={'placeholder': 'Ciudad y zona'}))
+    logo = forms.ImageField(label='Logo', required=False, help_text='Se guarda como WebP. Si no sube uno, se usa el logo de la marca.')
+    nota_pie = forms.CharField(label='Nota al pie del comprobante', max_length=200, required=False,
+                               widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej.: Gracias por tu compra'}))
+
+    LOGO_MAXIMO = 2 * 1024 * 1024
 
     def clean_telefono_tienda(self):
         valor = re.sub(r'[\s\-]', '', self.cleaned_data['telefono_tienda'])
         if not re.fullmatch(r'\+\d{8,15}', valor):
             raise forms.ValidationError('Escriba el teléfono con + y el código de país, por ejemplo +584127802731.')
         return valor
+
+    def clean_logo(self):
+        logo = self.cleaned_data.get('logo')
+        if logo and logo.size > self.LOGO_MAXIMO:
+            raise forms.ValidationError('El logo pesa demasiado (máximo 2 MB).')
+        return logo
 
 
 class MotivoForm(forms.Form):

@@ -1,5 +1,10 @@
 """Datos de la tienda que salen en el comprobante. Viven en la tabla Configuracion (nunca fijos en el código)."""
+import hashlib
+import io
+from pathlib import Path
+
 from django.conf import settings
+from PIL import Image
 
 from .models import Configuracion
 
@@ -15,3 +20,25 @@ def datos_tienda():
     return {'nombre': valores['nombre_tienda'], 'telefono': valores['telefono_tienda'], 'rif': valores['rif_tienda'],
             'direccion': valores['direccion_tienda'], 'logo': logo,
             'logo_url': f'{settings.MEDIA_URL}{logo}' if logo else '', 'nota': valores['nota_pie']}
+
+
+LOGO_LADO_MAXIMO = 600
+
+
+def guardar_logo(archivo):
+    """Convierte la imagen subida a WebP (máximo 600 px de lado), la guarda en MEDIA_ROOT/tienda/ y devuelve la ruta relativa.
+
+    Nunca se guarda la imagen en la base de datos: solo la ruta. Los logos anteriores se conservan en disco.
+    """
+    with Image.open(archivo) as img:
+        img.load()
+        img = img.convert('RGBA' if img.mode in ('RGBA', 'LA', 'P') else 'RGB')
+        img.thumbnail((LOGO_LADO_MAXIMO, LOGO_LADO_MAXIMO))
+        buffer = io.BytesIO()
+        img.save(buffer, 'WEBP', quality=90)
+    contenido = buffer.getvalue()
+    nombre = f'tienda/logo-{hashlib.sha1(contenido).hexdigest()[:12]}.webp'
+    destino = Path(settings.MEDIA_ROOT) / nombre
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(contenido)
+    return nombre

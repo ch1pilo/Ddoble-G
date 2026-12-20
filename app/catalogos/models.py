@@ -43,7 +43,7 @@ class PrefijoTelefono(models.Model):
 
 class Zona(models.Model):
     class Modalidad(models.TextChoices):
-        RETIRO = 'retiro', 'Retiro'
+        RETIRO = 'retiro', 'Retiro en tienda'
         ENVIO = 'envio', 'Envío'
 
     nombre = models.CharField(max_length=80, unique=True)
