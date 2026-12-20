@@ -105,3 +105,5 @@ a.item:hover { outline: 1px solid var(--azul); }
   #filtros .fila-filtros { grid-template-columns: repeat(3, 1fr); }
   #filtros { max-width: none; }
 }
+.acciones-fila { align-items: flex-start; }
+.acciones-fila details.motivo { margin-top: 0; }

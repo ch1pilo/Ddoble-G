@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from bitacora.servicios import ReglaNegocioError
-from catalogos.models import Categoria
+from catalogos.models import Categoria, EstadoPedido
 from clientes.models import Cliente
 from nucleo.permisos import permiso_requerido
 
@@ -207,8 +207,29 @@ def detalle(request, pk):
 
 
 def _extra_detalle(request, factura):
-    """Gancho: la HU-05 agrega aquí el historial de estados."""
-    return {}
+    if not factura.es_emitida:
+        return {}
+    u = request.user
+    actual = factura.estado_pedido
+    opciones = EstadoPedido.objects.filter(activo=True).exclude(pk=actual.pk if actual else None).order_by('orden', 'id')
+    puede = (not factura.anulada and u.has_perm('facturas.cambiar_estado') and not (actual and actual.es_final) and opciones.exists())
+    return {'historial': factura.historial.select_related('estado_nuevo', 'usuario'), 'puede_estado': puede, 'opciones_estado': opciones}
+
+
+@require_POST
+@permiso_requerido('facturas.cambiar_estado')
+def cambiar_estado(request, pk):
+    factura = get_object_or_404(Factura, pk=pk)
+    ident = request.POST.get('estado', '')
+    estado = EstadoPedido.objects.filter(pk=int(ident)).first() if ident.isdigit() else None
+    try:
+        if estado is None:
+            raise ReglaNegocioError('Elija el nuevo estado.')
+        servicios.cambiar_estado(request.user, factura, estado, request.POST.get('nota'))
+        messages.success(request, f'Estado cambiado a «{estado.nombre}».')
+    except ReglaNegocioError as e:
+        messages.error(request, str(e))
+    return redirect('facturas:detalle', pk=pk)
 
 
 @require_POST

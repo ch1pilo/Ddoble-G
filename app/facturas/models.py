@@ -111,3 +111,21 @@ class ItemFactura(models.Model):
 
     def __str__(self):
         return f'{self.cantidad} × {self.descripcion}'
+
+
+class HistorialEstado(models.Model):
+    """Cada cambio del estado del pedido de una factura emitida (el primero es el de la creación)."""
+    factura = models.ForeignKey(Factura, on_delete=models.PROTECT, related_name='historial')
+    estado_anterior = models.ForeignKey('catalogos.EstadoPedido', null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    estado_nuevo = models.ForeignKey('catalogos.EstadoPedido', on_delete=models.PROTECT, related_name='+')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    fecha = models.DateTimeField(auto_now_add=True)
+    nota = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = 'historial de estado'
+        verbose_name_plural = 'historial de estados'
+        ordering = ['-fecha', '-id']
+
+    def __str__(self):
+        return f'{self.factura}: {self.estado_anterior} → {self.estado_nuevo}'

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Estados del pedido{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Estados del pedido</h1>
+  <button class="btn chico" type="button" data-toggle="p-nueva" aria-expanded="false">+ Nuevo</button></header>
+<p class="peq suave" style="margin-bottom:10px">El orden de la lista es el orden en que avanza un pedido. Usa las flechas para moverlos.</p>
+<div class="panel oculto" id="p-nueva" style="margin-bottom:12px"><p class="etiqueta">Nuevo estado</p>
+  <form method="post" action="{% url 'ajustes:estado_nuevo' %}">{% csrf_token %}
+    <div class="campo"><label for="sn">Nombre</label><input id="sn" name="nombre" placeholder="Ej.: En revisión" maxlength="80" required></div>
+    <label class="fila-int"><span class="interruptor"><input type="checkbox" name="es_final"><i></i></span> Es un estado final (el pedido ya no cambia más)</label>
+    <p class="peq suave">Se agrega al final de la lista; luego se mueve con las flechas.</p>
+    <button class="btn bloque" type="submit">Guardar</button></form></div>
+{% for e in estados %}
+<div class="item{% if not e.activo %} apagado{% endif %}">
+  <div class="fila centro"><div><div class="cli grande">{{ e.nombre }}</div>
+    {% if e.activo %}<div class="peq suave">Estado final: {% if e.es_final %}Sí{% else %}No{% endif %}</div>{% else %}<div class="peq suave">Motivo: {{ e.motivo_desactivacion }}</div>{% endif %}</div>
+    <div class="mover"><span class="tienda-tag ancho">{{ forloop.counter }}</span>
+      <form class="en-linea" method="post" action="{% url 'ajustes:estado_mover' e.pk 'arriba' %}">{% csrf_token %}<button class="btn-icono" type="submit" aria-label="Mover arriba"{% if forloop.first %} disabled{% endif %}>{% icono "arriba" 18 %}</button></form>
+      <form class="en-linea" method="post" action="{% url 'ajustes:estado_mover' e.pk 'abajo' %}">{% csrf_token %}<button class="btn-icono" type="submit" aria-label="Mover abajo"{% if forloop.last %} disabled{% endif %}>{% icono "abajo" 18 %}</button></form></div></div>
+  <div class="acciones-fila">
+    <button class="btn sec chico" type="button" data-toggle="e-{{ e.pk }}" aria-expanded="false">Editar</button>
+    {% if e.activo %}
+    <details class="motivo"><summary class="btn peligro chico">Desactivar</summary>
+      <form method="post" action="{% url 'ajustes:estado_desactivar' e.pk %}">{% csrf_token %}
+        <input type="text" name="motivo" placeholder="Motivo de la desactivación (obligatorio)" maxlength="255" required aria-label="Motivo">
+        <button class="btn peligro chico" type="submit">Confirmar</button>
+        <p class="peq suave">No se borra: se conserva el historial y se puede reactivar.</p></form></details>
+    {% else %}
+    <form class="en-linea" method="post" action="{% url 'ajustes:estado_activar' e.pk %}">{% csrf_token %}<button class="btn sec chico" type="submit">Reactivar</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="panel oculto" id="e-{{ e.pk }}" style="margin-bottom:8px"><p class="etiqueta">Editar {{ e.nombre }}</p>
+  <form method="post" action="{% url 'ajustes:estado_editar' e.pk %}">{% csrf_token %}
+    <div class="campo"><label for="en-{{ e.pk }}">Nombre</label><input id="en-{{ e.pk }}" name="nombre" value="{{ e.nombre }}" maxlength="80" required></div>
+    <label class="fila-int"><span class="interruptor"><input type="checkbox" name="es_final"{% if e.es_final %} checked{% endif %}><i></i></span> Es un estado final (el pedido ya no cambia más)</label>
+    <button class="btn bloque" type="submit">Guardar</button></form></div>
+{% endfor %}
+{% endblock %}

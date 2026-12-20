@@ -15,4 +15,5 @@ urlpatterns = [
     path('<int:pk>/editar/', views.editar, name='editar'),
     path('<int:pk>/convertir/', views.convertir, name='convertir'),
     path('<int:pk>/anular/', views.anular, name='anular'),
+    path('<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),
 ]
