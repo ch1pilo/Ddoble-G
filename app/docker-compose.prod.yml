@@ -1,0 +1,74 @@
+# Facturas Doble G — PRODUCCIÓN en el VPS donde ya corre Gela.
+# Usa el MySQL de Gela (contenedor gela-db-1) y la red de Gela; no publica puertos al host.
+#   Levantar:  docker compose -p facturas -f docker-compose.prod.yml up -d --build
+# Los servicios se llaman facturas-web y facturas-tareas (no «web»/«tareas») a propósito: en la red
+# compartida con Gela, un alias «web» chocaría con gela-web y Caddy repartiría peticiones entre ambos.
+name: facturas
+
+x-django-env: &django-env
+  SECRET_KEY: ${SECRET_KEY:?Falta SECRET_KEY en .env}
+  DEBUG: ${DEBUG:-False}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Falta ALLOWED_HOSTS en .env}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Falta CSRF_TRUSTED_ORIGINS en .env}
+  USAR_PROXY_SSL: ${USAR_PROXY_SSL:-True}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-True}
+  CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-True}
+  SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+  SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
+  SECURE_HSTS_INCLUDE_SUBDOMAINS: ${SECURE_HSTS_INCLUDE_SUBDOMAINS:-False}
+  SECURE_HSTS_PRELOAD: ${SECURE_HSTS_PRELOAD:-False}
+  TASA_API_URL: ${TASA_API_URL:-https://ve.dolarapi.com/v1/dolares/oficial}
+  TASA_API_EUR_URL: ${TASA_API_EUR_URL:-https://ve.dolarapi.com/v1/euros/oficial}
+  # MySQL de Gela, alcanzable por la red compartida
+  DB_HOST: ${DB_HOST:-gela-db-1}
+  DB_PORT: "3306"
+  DB_NAME: ${DB_NAME:-facturas_dobleg}
+  DB_USER: ${DB_USER:-facturas_app}
+  DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+  GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+  GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-60}
+  TASA_CADA_MINUTOS: ${TASA_CADA_MINUTOS:-120}
+
+services:
+  facturas-web:
+    build: .
+    image: facturas-web:latest
+    container_name: facturas-web
+    restart: unless-stopped
+    environment: *django-env
+    mem_limit: 200m
+    volumes:
+      # Carpeta del host; Caddy de Gela la monta en solo lectura para servir /static/
+      - ${STATIC_DIR:-./datos/staticfiles}:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks: [gela]
+
+  facturas-tareas:
+    # Actualiza la tasa BCV cada TASA_CADA_MINUTOS (2 h) y al arrancar. Misma imagen que facturas-web.
+    image: facturas-web:latest
+    container_name: facturas-tareas
+    restart: unless-stopped
+    command: ["sh", "/app/despliegue/tareas.sh"]
+    environment: *django-env
+    mem_limit: 80m
+    depends_on:
+      facturas-web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/tareas_vivo -mmin -$$((${TASA_CADA_MINUTOS:-120} + 60)) | grep -q ."]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+    networks: [gela]
+
+networks:
+  gela:
+    # Red de Gela. Verificar el nombre real con:  docker network ls   (por defecto gela_gela)
+    external: true
+    name: ${RED_GELA:-gela_gela}

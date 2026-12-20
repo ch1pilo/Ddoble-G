@@ -1,0 +1,26 @@
+# Facturas Doble G — bloque para el Caddy de Gela.
+# En el VPS se copia como /opt/gela/app/despliegue/sitios/dobleg.caddy (el Caddyfile de Gela ya hace
+# «import /etc/caddy/sitios/*.caddy»). Requiere que el Caddy de Gela monte, en solo lectura,
+#   /opt/facturas/app/datos/staticfiles  ->  /srv/facturas-static
+# y que esté en la red de Gela (lo está). Ver despliegue/DESPLIEGUE.md, paso 6.
+dobleg.somosgela.com {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle_path /static/* {
+		root * /srv/facturas-static
+		header Cache-Control "public, max-age=2592000"
+		file_server
+	}
+
+	handle {
+		reverse_proxy facturas-web:8000
+	}
+}
