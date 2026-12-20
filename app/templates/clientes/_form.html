@@ -1,20 +1,20 @@
 {% load iconos %}
 <div{% if modal %} class="hoja-fondo"{% endif %}>
-<section class="hoja{% if not modal %} hoja-pagina{% endif %}" role="dialog" aria-labelledby="hoja-titulo">
-  <header class="hoja-cab">
+<section class="sheet{% if not modal %} pagina{% endif %}" role="dialog" aria-labelledby="hoja-titulo">
+  <header class="sheet-cab">
     <h2 id="hoja-titulo">{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}</h2>
-    {% if modal %}<button type="button" class="icono-btn" data-cerrar-hoja aria-label="Cerrar">{% icono "x" 22 %}</button>
-    {% else %}<a class="icono-btn" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}" aria-label="Cerrar">{% icono "x" 22 %}</a>{% endif %}
+    {% if modal %}<button type="button" class="btn-icono" data-cerrar-hoja aria-label="Cerrar">{% icono "x" 20 %}</button>
+    {% else %}<a class="btn-icono" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}" aria-label="Cerrar">{% icono "x" 20 %}</a>{% endif %}
   </header>
   <form method="post" action="{{ request.path }}" novalidate{% if modal %} hx-post="{{ request.path }}" hx-target="#hoja" hx-swap="innerHTML"{% endif %}>
     {% csrf_token %}
-    {% if form.non_field_errors %}<div class="aviso">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
-    <div class="fila-campos dos">
+    {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    <div class="dos">
       {% include "_campo.html" with campo=form.nombre %}
       {% include "_campo.html" with campo=form.apellido %}
     </div>
     <p class="etiqueta">Teléfono</p>
-    <div class="fila-campos dos">
+    <div class="dos">
       {% include "_campo.html" with campo=form.pais %}
       {% include "_campo.html" with campo=form.prefijo_telefono %}
     </div>
@@ -27,10 +27,10 @@
     <div class="nota-zona" aria-live="polite"
          hx-get="{% url 'clientes:zona_modalidad' %}" hx-include="closest form" hx-target="this" hx-swap="innerHTML"
          hx-trigger="load, change from:#id_zona"></div>
-    <div class="acciones">
-      <button class="boton" type="submit">{% if cliente %}Guardar cambios{% else %}Crear cliente{% endif %}</button>
-      {% if modal %}<button class="boton suave" type="button" data-cerrar-hoja>Cancelar</button>
-      {% else %}<a class="boton suave" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}">Cancelar</a>{% endif %}
+    <div class="btns">
+      <button class="btn bloque" type="submit">{% if cliente %}Guardar cambios{% else %}Crear cliente{% endif %}</button>
+      {% if modal %}<button class="btn sec bloque" type="button" data-cerrar-hoja>Cancelar</button>
+      {% else %}<a class="btn sec bloque" href="{% if cliente %}{% url 'clientes:ficha' cliente.pk %}{% else %}{% url 'clientes:lista' %}{% endif %}">Cancelar</a>{% endif %}
     </div>
   </form>
 </section>

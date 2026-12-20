@@ -11,6 +11,23 @@ def fabricar(modelo, campos):
     return modelform_factory(modelo, fields=campos)
 
 
+class TiendaForm(forms.ModelForm):
+    class Meta:
+        model = Categoria
+        fields = ['nombre', 'prefijo', 'cuenta_compras']
+        labels = {'prefijo': 'Prefijo (1 a 3 letras)', 'cuenta_compras': 'Cuenta compras para el aviso de descuento'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['prefijo'].help_text = 'No se puede repetir. Las facturas se numerarán con él: S01, S02…'
+        if self.instance.pk and self.instance.tiene_facturas_emitidas():
+            self.fields['prefijo'].disabled = True
+            self.fields['prefijo'].help_text = 'No se cambia porque ya tiene facturas emitidas.'
+
+    def clean_prefijo(self):
+        return (self.cleaned_data['prefijo'] or '').strip().upper()
+
+
 class EscalaForm(forms.ModelForm):
     class Meta:
         model = EscalaDescuento

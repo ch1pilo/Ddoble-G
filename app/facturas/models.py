@@ -1,0 +1,113 @@
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+
+class Factura(models.Model):
+    """Borrador o factura emitida. Un borrador no tiene número; al convertirlo recibe número, código y fotos de la tasa."""
+
+    class Tipo(models.TextChoices):
+        BORRADOR = 'borrador', 'Borrador'
+        FACTURA = 'factura', 'Factura'
+
+    class DescuentoTipo(models.TextChoices):
+        PORCENTAJE = 'porcentaje', 'Porcentaje %'
+        MONTO = 'monto', 'Monto $'
+
+    class EstadoPago(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        PARCIAL = 'parcial', 'Parcialmente pagado'
+        PAGADO = 'pagado', 'Pagado'
+
+    cliente = models.ForeignKey('clientes.Cliente', on_delete=models.PROTECT, related_name='facturas')
+    categoria = models.ForeignKey('catalogos.Categoria', on_delete=models.PROTECT, related_name='facturas', verbose_name='tienda')
+    tipo = models.CharField(max_length=8, choices=Tipo.choices, default=Tipo.BORRADOR)
+    numero = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    codigo = models.CharField(max_length=12, blank=True, editable=False)
+    numero_compra = models.PositiveIntegerField(null=True, blank=True, editable=False)
+
+    descuento_tipo = models.CharField(max_length=10, choices=DescuentoTipo.choices, default=DescuentoTipo.PORCENTAJE)
+    descuento_valor = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    descuento_monto = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    envio = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+
+    tasa = models.ForeignKey('tasas.TasaCambio', null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    tasa_valor = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    total_bs = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+
+    pagado = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    saldo = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
+    estado_pago = models.CharField(max_length=10, choices=EstadoPago.choices, default=EstadoPago.PENDIENTE)
+    estado_pedido = models.ForeignKey('catalogos.EstadoPedido', null=True, blank=True, on_delete=models.PROTECT, related_name='facturas')
+
+    anulada = models.BooleanField(default=False)
+    motivo_anulacion = models.CharField(max_length=255, blank=True)
+    anulada_en = models.DateTimeField(null=True, blank=True)
+
+    creada_en = models.DateTimeField(auto_now_add=True)
+    emitida_en = models.DateTimeField(null=True, blank=True)
+    actualizada_en = models.DateTimeField(auto_now=True)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+
+    class Meta:
+        ordering = ['-creada_en', '-id']
+        constraints = [
+            models.UniqueConstraint(fields=['categoria', 'numero'], name='factura_numero_unico_por_tienda'),
+            models.CheckConstraint(condition=Q(total__gte=0), name='factura_total_no_negativo'),
+            models.CheckConstraint(condition=Q(subtotal__gte=0), name='factura_subtotal_no_negativo'),
+            models.CheckConstraint(condition=Q(envio__gte=0), name='factura_envio_no_negativo'),
+            models.CheckConstraint(condition=Q(descuento_monto__gte=0), name='factura_descuento_no_negativo'),
+            models.CheckConstraint(condition=Q(pagado__gte=0) & Q(saldo__gte=0), name='factura_pago_no_negativo'),
+            models.CheckConstraint(condition=Q(tipo='borrador') | Q(numero__isnull=False), name='factura_emitida_tiene_numero'),
+        ]
+        indexes = [models.Index(fields=['tipo', 'anulada']), models.Index(fields=['cliente', 'categoria'])]
+        permissions = [
+            ('convertir_factura', 'Puede convertir un borrador en factura'),
+            ('cambiar_estado', 'Puede cambiar el estado del pedido'),
+            ('anular_factura', 'Puede anular facturas'),
+            ('registrar_abono', 'Puede registrar abonos'),
+            ('anular_abono', 'Puede anular abonos'),
+            ('generar_comprobante', 'Puede generar y compartir comprobantes'),
+        ]
+
+    def __str__(self):
+        return self.codigo or f'Borrador {self.pk}'
+
+    @property
+    def es_borrador(self):
+        return self.tipo == self.Tipo.BORRADOR
+
+    @property
+    def es_emitida(self):
+        return self.tipo == self.Tipo.FACTURA
+
+    @property
+    def fecha(self):
+        return self.emitida_en or self.creada_en
+
+    @property
+    def con_saldo(self):
+        return self.es_emitida and not self.anulada and self.saldo > 0
+
+
+class ItemFactura(models.Model):
+    factura = models.ForeignKey(Factura, on_delete=models.CASCADE, related_name='items')
+    descripcion = models.CharField(max_length=200)
+    cantidad = models.PositiveIntegerField()
+    precio_unitario = models.DecimalField(max_digits=12, decimal_places=2)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ['id']
+        constraints = [
+            models.CheckConstraint(condition=Q(cantidad__gt=0), name='item_cantidad_positiva'),
+            models.CheckConstraint(condition=Q(precio_unitario__gte=0), name='item_precio_no_negativo'),
+            models.CheckConstraint(condition=Q(subtotal__gte=0), name='item_subtotal_no_negativo'),
+        ]
+
+    def __str__(self):
+        return f'{self.cantidad} × {self.descripcion}'

@@ -22,6 +22,7 @@ class TasaCambio(models.Model):
         ordering = ['-consultada', '-id']
         indexes = [models.Index(fields=['fuente', '-consultada'])]
         permissions = [
+            ('actualizar_tasa', 'Puede actualizar la tasa BCV'),
             ('registrar_tasa_propia', 'Puede registrar una tasa propia'),
             ('cambiar_fuente_tasa', 'Puede cambiar la fuente de la tasa'),
         ]

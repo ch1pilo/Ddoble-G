@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     'clientes',
     'tasas',
     'cuentas',
+    'facturas',
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,11 @@ DATABASES = {
     }
 }
 
+import sys
+
+if 'test' in sys.argv:  # contraseñas rápidas solo al correr las pruebas
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -93,8 +99,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+AUTHENTICATION_BACKENDS = ['cuentas.backends.GruposActivosBackend']
+
 LOGIN_URL = 'cuentas:entrar'
-LOGIN_REDIRECT_URL = 'facturas:lista'
+LOGIN_REDIRECT_URL = 'inicio'
 LOGOUT_REDIRECT_URL = 'cuentas:entrar'
 
 # Tasa BCV (ve.dolarapi.com)

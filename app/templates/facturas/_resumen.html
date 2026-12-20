@@ -1,0 +1,9 @@
+{% load formato %}
+<div class="resumen">
+  <div class="r"><span>Subtotal</span><span class="monto"><b>{{ previa.subtotal|dolar }}</b>{% if tasa %}<small>{{ subtotal_bs|bolivar }}</small>{% endif %}</span></div>
+  <div class="r"><span>Descuento{% if raw.descuento_tipo == 'porcentaje' and raw.descuento_valor %} ({{ raw.descuento_valor }} %){% endif %}</span><span class="monto"><b>−{{ previa.descuento_monto|dolar }}</b></span></div>
+  <div class="r"><span>Envío</span><span class="monto"><b>{{ previa.envio|dolar }}</b></span></div>
+  <div class="r total"><span>Total</span><span class="monto"><b>{{ previa.total|dolar }}</b><small>{% if total_bs is not None %}{{ total_bs|bolivar }}{% else %}Sin tasa registrada{% endif %}</small></span></div>
+  {% if tasa %}<div class="tasa">{% if factura and factura.es_emitida %}Tasa guardada al facturar{% else %}Tasa {{ tasa.get_fuente_display }}{% endif %} {{ tasa.valor|tasa }} · {{ tasa.fecha|date:"d/m/Y" }}</div>{% endif %}
+  {% if previa.error %}<p class="error">{{ previa.error }}</p>{% endif %}
+</div>

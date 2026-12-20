@@ -1,0 +1,3 @@
+{% for c in resultados %}<button type="button" hx-post="{% url 'facturas:elegir_cliente' %}" hx-vals='{"cliente": {{ c.pk }}}' hx-target="#cliente-elegido" hx-swap="innerHTML">
+  <b>{{ c.nombre }} {{ c.apellido }}</b><br><span class="peq suave">{{ c.telefono }} · {{ c.zona.nombre }}</span></button>
+{% empty %}{% if texto %}<p class="peq suave">No hay clientes con «{{ texto }}». <a href="{% url 'clientes:nuevo' %}">Crear cliente</a></p>{% endif %}{% endfor %}

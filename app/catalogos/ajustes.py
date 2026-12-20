@@ -22,10 +22,10 @@ class Catalogo:
 
 
 CATALOGOS = {c.slug: c for c in [
-    Catalogo('categorias', Categoria, 'Categorías y numeración', 'categoría',
-             forms.fabricar(Categoria, ['nombre', 'prefijo', 'cuenta_compras']),
-             [('nombre', 'Nombre'), ('prefijo', 'Prefijo'), ('ultimo_numero', 'Último n.º'), ('cuenta_compras', 'Cuenta compras')],
-             'El «último n.º» lo mueve el sistema al facturar; aquí no se edita.'),
+    Catalogo('tiendas', Categoria, 'Tiendas', 'tienda',
+             forms.TiendaForm,
+             [('nombre', 'Nombre'), ('prefijo', 'Prefijo'), ('ultimo_numero', 'Último n.º'), ('cuenta_compras', 'Cuenta compras para descuento')],
+             'De dónde vienen los pedidos. El prefijo numera las facturas de cada tienda; el «último n.º» lo mueve el sistema.'),
     Catalogo('estados', EstadoPedido, 'Estados del pedido', 'estado',
              forms.fabricar(EstadoPedido, ['nombre', 'orden', 'es_final']),
              [('orden', 'Orden'), ('nombre', 'Nombre'), ('es_final', 'Es final')]),
@@ -38,15 +38,21 @@ CATALOGOS = {c.slug: c for c in [
              [('nombre', 'Nombre'), ('codigo', 'Código')]),
     Catalogo('prefijos', PrefijoTelefono, 'Prefijos telefónicos', 'prefijo', forms.PrefijoForm,
              [('pais', 'País'), ('codigo', 'Prefijo'), ('tipo', 'Tipo')]),
-    Catalogo('formas-pago', FormaPago, 'Formas de pago', 'forma de pago', forms.fabricar(FormaPago, ['nombre']),
-             [('nombre', 'Nombre')]),
+    Catalogo('formas-pago', FormaPago, 'Formas de pago', 'forma de pago', forms.fabricar(FormaPago, ['nombre', 'moneda', 'pide_referencia']),
+             [('nombre', 'Nombre'), ('moneda', 'Moneda'), ('pide_referencia', 'Pide referencia')],
+             'Las que aparecen al registrar un abono. La referencia se exige solo si se marca.'),
 ]}
 
-# Menú de Ajustes por grupos: (título del grupo, [(texto, ícono, url_name, argumento)])
+# Menú de Ajustes (como en la maqueta): (texto, ícono, nombre de la URL, argumento o None, permiso que lo habilita)
+AJUSTES = 'catalogos.gestionar_ajustes'
 MENU = [
-    ('Pedidos', [('Categorías y numeración', 'tag', 'categorias'), ('Estados del pedido', 'list', 'estados'),
-                 ('Escala de descuento', 'percent', 'escalas')]),
-    ('Clientes', [('Zonas', 'map-pin', 'zonas'), ('Países y prefijos', 'globe', 'paises')]),
-    ('Cobros y comprobante', [('Formas de pago', 'wallet', 'formas-pago'), ('Datos del comprobante', 'receipt', 'comprobante')]),
-    ('Acceso', [('Usuarios y grupos', 'shield', 'usuarios')]),
+    ('Datos de la tienda', 'receipt', 'ajustes:comprobante', None, AJUSTES),
+    ('Tiendas', 'tag', 'ajustes:lista', 'tiendas', AJUSTES),
+    ('Escala de descuento', 'percent', 'ajustes:lista', 'escalas', AJUSTES),
+    ('Estados del pedido', 'list', 'ajustes:lista', 'estados', AJUSTES),
+    ('Zonas', 'map-pin', 'ajustes:lista', 'zonas', AJUSTES),
+    ('Formas de pago', 'wallet', 'ajustes:lista', 'formas-pago', AJUSTES),
+    ('Países y prefijos', 'globe', 'ajustes:lista', 'paises', AJUSTES),
+    ('Usuarios', 'users', 'ajustes:usuarios', None, 'auth.view_user'),
+    ('Grupos y permisos', 'shield', 'ajustes:grupos', None, 'cuentas.gestionar_grupos'),
 ]

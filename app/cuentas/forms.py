@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import Group, User
+from django.db.models import Q
 
 
 class EntrarForm(AuthenticationForm):
@@ -14,7 +15,7 @@ class EntrarForm(AuthenticationForm):
 
 
 class UsuarioForm(forms.ModelForm):
-    grupo = forms.ModelChoiceField(queryset=Group.objects.order_by('name'), label='Grupo', empty_label='Elija el grupo')
+    grupo = forms.ModelChoiceField(queryset=Group.objects.none(), label='Grupo', empty_label='Elija el grupo')
     password1 = forms.CharField(label='Contraseña', strip=False, required=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
     password2 = forms.CharField(label='Repita la contraseña', strip=False, required=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
 
@@ -26,6 +27,10 @@ class UsuarioForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        activos = Group.objects.exclude(estado__activo=False)
+        if self.instance.pk and self.instance.groups.exists():
+            activos = Group.objects.filter(Q(pk__in=self.instance.groups.values('pk')) | Q(pk__in=activos.values('pk')))
+        self.fields['grupo'].queryset = activos.order_by('name')
         if self.instance.pk:
             self.fields['username'].disabled = True
             grupo = self.instance.groups.first()

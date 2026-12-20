@@ -10,15 +10,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from bitacora.models import Bitacora
+from nucleo.pruebas import grupo_ayudante, grupo_con, usuario
 from catalogos.models import Configuracion
 from tasas import servicios
 from tasas.models import TasaCambio
-
-
-def usuario(nombre, grupo):
-    u = User.objects.create_user(nombre, password='clave-de-prueba-123')
-    u.groups.add(Group.objects.get(name=grupo))
-    return u
 
 
 def respuesta(promedio):
@@ -115,7 +110,7 @@ class TasaVigenteTests(TestCase):
 
 class PermisosTasaTests(TestCase):
     def setUp(self):
-        self.ayudante = usuario('ayudante', 'Ayudante')
+        self.ayudante = usuario('ayudante', grupo_ayudante())
         self.admin = usuario('georgina', 'Administrador')
 
     def test_ayudante_no_registra_tasa_propia_servicio(self):
@@ -141,3 +136,15 @@ class PermisosTasaTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(TasaCambio.objects.get().valor, Decimal('251.2500'))
         self.assertContains(self.client.get(reverse('tasas:tasa')), 'Registrar tasa propia')
+
+
+class ActualizarTasaPermisoTests(TestCase):
+    def test_actualizar_exige_permiso_actualizar_tasa(self):
+        ayud = usuario('ayud', grupo_ayudante())
+        self.client.force_login(ayud)
+        self.assertEqual(self.client.post(reverse('tasas:actualizar')).status_code, 403)
+        g = grupo_con('Tasas', 'tasas.view_tasacambio', 'tasas.actualizar_tasa')
+        con = usuario('con', g)
+        self.client.force_login(con)
+        with mock.patch.object(servicios, 'actualizar_tasas_desde_api', return_value={'bcv_usd': 'guardada', 'bcv_eur': 'guardada'}):
+            self.assertEqual(self.client.post(reverse('tasas:actualizar')).status_code, 302)

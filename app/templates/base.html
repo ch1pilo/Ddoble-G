@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#faf6f1">
+  <meta name="theme-color" content="#EFECEB">
   <title>{% block titulo %}{{ nombre_tienda }}{% endblock %} · Facturas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/marca.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
@@ -15,31 +16,27 @@
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% if user.is_authenticated %}
 <div class="app">
-  <aside class="lateral">
-    <div class="marca">{{ nombre_tienda }}<small>Facturas</small></div>
-    {% if perms.clientes.add_cliente %}<a class="boton" href="{% url 'clientes:nuevo' %}">{% icono "plus" 18 %} Nueva</a>{% endif %}
-    <nav aria-label="Secciones">
-      <a href="{% url 'facturas:lista' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>{% icono "file-text" %} Facturas</a>
-      <a href="{% url 'clientes:lista' %}"{% if seccion == 'clientes' %} aria-current="page"{% endif %}>{% icono "users" %} Clientes</a>
-      <a href="{% url 'tasas:tasa' %}"{% if seccion == 'tasa' %} aria-current="page"{% endif %}>{% icono "trending-up" %} Tasa</a>
-      {% if perms.catalogos.gestionar_ajustes %}<a href="{% url 'ajustes:menu' %}"{% if seccion == 'ajustes' %} aria-current="page"{% endif %}>{% icono "settings" %} Ajustes</a>{% endif %}
-    </nav>
-    <div class="pie">
-      {{ user.get_full_name|default:user.username }}
-      <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit">{% icono "log-out" 16 %} Salir</button></form>
-    </div>
+  <aside class="lateral" aria-label="Menú principal">
+    <div class="marca">{% include "_logo.html" with tam=38 %}<div class="nombre">Doble G<small>collection</small></div></div>
+    {% if perms.facturas.view_factura %}<a class="enl{% if seccion == 'facturas' %} activo{% endif %}" href="{% url 'facturas:lista' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>{% icono "n-facturas" %}<span>Facturas</span></a>{% endif %}
+    {% if perms.clientes.view_cliente %}<a class="enl{% if seccion == 'clientes' %} activo{% endif %}" href="{% url 'clientes:lista' %}"{% if seccion == 'clientes' %} aria-current="page"{% endif %}>{% icono "n-clientes" %}<span>Clientes</span></a>{% endif %}
+    {% if perms.facturas.add_factura %}<a class="enl nueva-d" href="{% url 'facturas:nueva' %}">{% icono "n-mas" %}<span>Nueva factura</span></a>{% endif %}
+    {% if perms.tasas.view_tasacambio %}<a class="enl{% if seccion == 'tasa' %} activo{% endif %}" href="{% url 'tasas:tasa' %}"{% if seccion == 'tasa' %} aria-current="page"{% endif %}>{% icono "n-tasa" %}<span>Tasa</span></a>{% endif %}
+    {% if puede_ajustes %}<a class="enl{% if seccion == 'ajustes' %} activo{% endif %}" href="{% url 'ajustes:menu' %}"{% if seccion == 'ajustes' %} aria-current="page"{% endif %}>{% icono "n-ajustes" %}<span>Ajustes</span></a>{% endif %}
+    <div class="pie"><b>{{ user.get_full_name|default:user.username }}</b>
+      <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit">{% icono "log-out" 16 %} Salir</button></form></div>
   </aside>
-  <main class="contenido">
+  <main class="principal{% block ancho %}{% endblock %}">
     {% if messages %}<ul class="mensajes" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
     {% block contenido %}{% endblock %}
   </main>
 </div>
-<nav class="inferior" aria-label="Secciones">
-  <a href="{% url 'facturas:lista' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>{% icono "file-text" 22 %}Facturas</a>
-  <a href="{% url 'clientes:lista' %}"{% if seccion == 'clientes' %} aria-current="page"{% endif %}>{% icono "users" 22 %}Clientes</a>
-  {% if perms.clientes.add_cliente %}<a class="central" href="{% url 'clientes:nuevo' %}" aria-label="Nueva">{% icono "plus" 26 %}<span>Nueva</span></a>{% endif %}
-  <a href="{% url 'tasas:tasa' %}"{% if seccion == 'tasa' %} aria-current="page"{% endif %}>{% icono "trending-up" 22 %}Tasa</a>
-  {% if perms.catalogos.gestionar_ajustes %}<a href="{% url 'ajustes:menu' %}"{% if seccion == 'ajustes' %} aria-current="page"{% endif %}>{% icono "settings" 22 %}Ajustes</a>{% endif %}
+<nav class="nav-inf" aria-label="Menú principal">
+  {% if perms.facturas.view_factura %}<a href="{% url 'facturas:lista' %}"{% if seccion == 'facturas' %} class="activo" aria-current="page"{% endif %}>{% icono "n-facturas" 22 %}<span>Facturas</span></a>{% endif %}
+  {% if perms.clientes.view_cliente %}<a href="{% url 'clientes:lista' %}"{% if seccion == 'clientes' %} class="activo" aria-current="page"{% endif %}>{% icono "n-clientes" 22 %}<span>Clientes</span></a>{% endif %}
+  {% if perms.facturas.add_factura %}<a class="nueva" href="{% url 'facturas:nueva' %}"><span class="circulo">{% icono "n-mas" 26 %}</span><span class="t">Nueva</span></a>{% endif %}
+  {% if perms.tasas.view_tasacambio %}<a href="{% url 'tasas:tasa' %}"{% if seccion == 'tasa' %} class="activo" aria-current="page"{% endif %}>{% icono "n-tasa" 22 %}<span>Tasa</span></a>{% endif %}
+  {% if puede_ajustes %}<a href="{% url 'ajustes:menu' %}"{% if seccion == 'ajustes' %} class="activo" aria-current="page"{% endif %}>{% icono "n-ajustes" 22 %}<span>Ajustes</span></a>{% endif %}
 </nav>
 {% else %}
 {% block publico %}{% endblock %}

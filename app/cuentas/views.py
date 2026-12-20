@@ -9,7 +9,10 @@ from bitacora import servicios as bit
 from bitacora.models import Bitacora
 from nucleo.permisos import permiso_requerido
 
+from . import grupos as srv_grupos
+from .catalogo_permisos import MODULOS
 from .forms import EntrarForm, UsuarioForm
+from .models import EstadoGrupo
 
 
 class Entrar(auth_views.LoginView):
@@ -36,7 +39,7 @@ def _foto(usuario):
 @permiso_requerido('auth.view_user')
 def usuarios(request):
     return render(request, 'ajustes/usuarios.html', {
-        'seccion': 'ajustes', 'usuarios': _gestionables(), 'grupos': Group.objects.order_by('name'),
+        'seccion': 'ajustes', 'usuarios': _gestionables(),
         'puede_editar': request.user.has_perm('auth.change_user')})
 
 
@@ -96,3 +99,78 @@ def usuario_activar(request, pk):
         bit.registrar(request.user, Bitacora.Accion.ACTIVAR, obj, antes, _foto(obj))
     messages.success(request, f'Usuario {obj.username} activado.')
     return redirect('ajustes:usuarios')
+
+
+# --- Grupos y permisos ---
+GRUPOS = 'cuentas.gestionar_grupos'
+
+
+def _filas_grupos():
+    inactivos = dict(EstadoGrupo.objects.filter(activo=False).values_list('grupo_id', 'motivo_desactivacion'))
+    return [{'grupo': g, 'activo': g.pk not in inactivos, 'motivo': inactivos.get(g.pk), 'usuarios': g.user_set.count()}
+            for g in Group.objects.order_by('name')]
+
+
+@permiso_requerido(GRUPOS)
+def grupos(request):
+    return render(request, 'ajustes/grupos.html', {'seccion': 'ajustes', 'filas': _filas_grupos()})
+
+
+def _modulos_marcados(marcados):
+    from .catalogo_permisos import permisos_existentes
+    existentes = permisos_existentes()
+    return [(titulo, [(c, etq, c in marcados) for c, etq in items if c in existentes]) for titulo, items in MODULOS]
+
+
+def _formulario_grupo(request, grupo=None):
+    nombre = grupo.name if grupo else ''
+    marcados = set(srv_grupos.foto(grupo)['permisos']) if grupo else set()
+    error = None
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre', '')
+        marcados = set(request.POST.getlist('permisos'))
+        try:
+            if grupo:
+                srv_grupos.editar_grupo(request.user, grupo, nombre, marcados)
+                messages.success(request, f'Grupo «{nombre.strip()}» guardado.')
+            else:
+                srv_grupos.crear_grupo(request.user, nombre, marcados)
+                messages.success(request, f'Grupo «{nombre.strip()}» creado.')
+            return redirect('ajustes:grupos')
+        except bit.ReglaNegocioError as e:
+            error = str(e)
+    contexto = {'seccion': 'ajustes', 'grupo': grupo, 'nombre': nombre, 'error': error, 'modulos': _modulos_marcados(marcados),
+                'activo': srv_grupos.esta_activo(grupo) if grupo else True,
+                'motivo': getattr(getattr(grupo, 'estado', None), 'motivo_desactivacion', '') if grupo and EstadoGrupo.objects.filter(grupo=grupo).exists() else ''}
+    return render(request, 'ajustes/grupo.html', contexto)
+
+
+@permiso_requerido(GRUPOS)
+def grupo_nuevo(request):
+    return _formulario_grupo(request)
+
+
+@permiso_requerido(GRUPOS)
+def grupo_editar(request, pk):
+    return _formulario_grupo(request, get_object_or_404(Group, pk=pk))
+
+
+@require_POST
+@permiso_requerido(GRUPOS)
+def grupo_desactivar(request, pk):
+    grupo = get_object_or_404(Group, pk=pk)
+    try:
+        srv_grupos.desactivar_grupo(request.user, grupo, request.POST.get('motivo'))
+        messages.success(request, f'Grupo «{grupo.name}» desactivado.')
+    except bit.ReglaNegocioError as e:
+        messages.error(request, str(e))
+    return redirect('ajustes:grupo_editar', pk=pk)
+
+
+@require_POST
+@permiso_requerido(GRUPOS)
+def grupo_activar(request, pk):
+    grupo = get_object_or_404(Group, pk=pk)
+    srv_grupos.activar_grupo(request.user, grupo)
+    messages.success(request, f'Grupo «{grupo.name}» activado.')
+    return redirect('ajustes:grupo_editar', pk=pk)

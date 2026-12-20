@@ -19,13 +19,14 @@ def tasa(request):
     return render(request, 'tasas/tasa.html', {
         'seccion': 'tasa', 'vigente': vigente, 'fuente': servicios.fuente_activa(),
         'fuentes': TasaCambio.Fuente.choices, 'historial': TasaCambio.objects.select_related('registrada_por')[:15],
+        'puede_actualizar': request.user.has_perm('tasas.actualizar_tasa'),
         'puede_propia': request.user.has_perm('tasas.registrar_tasa_propia'),
         'puede_fuente': request.user.has_perm('tasas.cambiar_fuente_tasa'),
     })
 
 
 @require_POST
-@permiso_requerido('tasas.view_tasacambio')
+@permiso_requerido('tasas.actualizar_tasa')
 def actualizar(request):
     resultado = servicios.actualizar_tasas_desde_api()
     if 'error' in resultado.values():

@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load iconos %}
 {% block titulo %}Entrar{% endblock %}
 {% block publico %}
-<main class="entrar">
-  <div class="tarjeta">
-    <h1>{{ nombre_tienda }}</h1>
-    <p class="sub">Sistema de facturas</p>
+<main class="entrar-centro">
+  <div style="text-align:center;margin-bottom:22px">{% include "_logo.html" with tam=48 %}<h1 style="margin-top:8px">Doble G</h1><p class="etiqueta" style="margin:4px 0 0;letter-spacing:.22em">collection</p></div>
+  <section class="tarjeta" style="width:min(100%,360px);margin:0 auto">
     <form method="post">{% csrf_token %}
-      {% if form.non_field_errors %}<div class="aviso">{{ form.non_field_errors.0 }}</div>{% endif %}
+      {% if form.non_field_errors %}<div class="aviso error">{{ form.non_field_errors.0 }}</div>{% endif %}
       {% include "_campo.html" with campo=form.username %}
       {% include "_campo.html" with campo=form.password %}
       <input type="hidden" name="next" value="{{ next }}">
-      <button class="boton ancho" type="submit">Entrar</button>
+      <button class="btn bloque" type="submit">Entrar</button>
     </form>
-  </div>
+  </section>
+  <p class="nota" style="margin-top:14px">¿Olvidaste tu contraseña? Pídesela a Georgina.</p>
 </main>
 {% endblock %}

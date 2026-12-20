@@ -1,6 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from bitacora import servicios as bit
@@ -20,15 +23,16 @@ def _catalogo(slug):
         raise Http404('Catálogo desconocido.')
 
 
-@permiso_requerido(AJUSTES)
 def menu(request):
-    puede_usuarios = request.user.has_perm('auth.view_user')
-    grupos = []
-    for titulo, items in MENU:
-        entradas = [(t, i, s) for t, i, s in items if s != 'usuarios' or puede_usuarios]
-        if entradas:
-            grupos.append((titulo, entradas))
-    return render(request, 'ajustes/menu.html', {'seccion': 'ajustes', 'grupos': grupos})
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    entradas = []
+    for texto, ico, nombre, arg, permiso in MENU:
+        if request.user.is_active and request.user.has_perm(permiso):
+            entradas.append((texto, ico, reverse(nombre, args=[arg] if arg else [])))
+    if not entradas:
+        raise PermissionDenied('No tiene permiso para esta pantalla.')
+    return render(request, 'ajustes/menu.html', {'seccion': 'ajustes', 'entradas': entradas})
 
 
 @permiso_requerido(AJUSTES)

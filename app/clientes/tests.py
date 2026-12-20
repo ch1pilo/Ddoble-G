@@ -4,21 +4,16 @@ from django.urls import reverse
 
 from bitacora import servicios as bit
 from bitacora.models import Bitacora
+from nucleo.pruebas import grupo_ayudante, grupo_con, usuario
 from catalogos.models import Pais, PrefijoTelefono, Zona
 from clientes.forms import ClienteForm
 from clientes.models import Cliente
 
 
-def usuario(nombre, grupo):
-    u = User.objects.create_user(nombre, password='clave-de-prueba-123')
-    u.groups.add(Group.objects.get(name=grupo))
-    return u
-
-
 class ClienteBase(TestCase):
     def setUp(self):
         self.admin = usuario('georgina', 'Administrador')
-        self.ayudante = usuario('ayudante', 'Ayudante')
+        self.ayudante = usuario('ayudante', grupo_ayudante())
         self.pais = Pais.objects.get(codigo='+58')
         self.p424 = PrefijoTelefono.objects.get(pais=self.pais, codigo='424')
         self.zona = Zona.objects.get(nombre='Maracaibo')

@@ -31,6 +31,17 @@ RUTAS = {
     'power': '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
     'alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
     'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'n-facturas': '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+    'n-clientes': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.2a3.3 3.3 0 010 5.6M18 14.3c2 .7 3.5 2.6 3.5 5.7"/>',
+    'n-mas': '<path d="M12 5v14M5 12h14"/>',
+    'n-tasa': '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',
+    'n-ajustes': '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    'arriba': '<path d="m18 15-6-6-6 6"/>',
+    'abajo': '<path d="m6 9 6 6 6-6"/>',
+    'basura': '<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>',
+    'info': '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+    'whatsapp': '<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.5 2 2.5 4 5 5l1.2-1.2-2-1-.8.8c-.8-.4-1.600-1.200-2-2l.8-.8-1-2z"/>',
+    'anular': '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
 }
 
 

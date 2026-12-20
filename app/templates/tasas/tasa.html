@@ -1,59 +1,46 @@
 {% extends "base.html" %}
-{% load iconos %}
+{% load iconos formato %}
 {% block titulo %}Tasa{% endblock %}
 {% block contenido %}
-<header class="encabezado"><div><h1>Tasa</h1><p>Bolívares por 1 $ que se usan al facturar.</p></div>
-  <form method="post" action="{% url 'tasas:actualizar' %}">{% csrf_token %}<button class="boton suave" type="submit">{% icono "refresh" 16 %} Actualizar ahora</button></form>
-</header>
+<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Tasa</h1></header>
 <section class="tarjeta tasa-grande">
   {% if vigente %}
-  <div class="valor">{{ vigente.valor|floatformat:2 }}</div>
-  <div class="unidad">Bs por $</div>
-  <div class="meta">{{ vigente.get_fuente_display }} · última consulta {{ vigente.consultada|date:"d/m/Y H:i" }}</div>
+  <div class="valor">{{ vigente.valor|tasa }}</div>
+  <div class="u">Bs por $</div>
+  <p class="peq suave" style="margin-top:10px">{{ vigente.get_fuente_display }} · última consulta {{ vigente.consultada|date:"d/m/Y H:i" }}</p>
   {% else %}
-  <div class="unidad">Todavía no hay tasa para la fuente elegida.</div>
-  <div class="meta">Use «Actualizar ahora» o registre una tasa propia.</div>
+  <div class="u">Todavía no hay tasa para la fuente elegida.</div>
+  <p class="peq suave" style="margin-top:6px">Use «Actualizar ahora» o registre una tasa propia.</p>
+  {% endif %}
+  {% if puede_actualizar %}<form method="post" action="{% url 'tasas:actualizar' %}" style="margin-top:14px">{% csrf_token %}<button class="btn sec" type="submit">{% icono "refresh" 16 %} Actualizar ahora</button></form>{% endif %}
+</section>
+<section class="tarjeta"><p class="etiqueta">Fuente de la tasa</p>
+  {% if puede_fuente %}
+  <form method="post" action="{% url 'tasas:fuente' %}">{% csrf_token %}
+    <div class="segmento varios" style="margin-bottom:12px">
+    {% for valor, texto in fuentes %}<label><input type="radio" name="fuente" value="{{ valor }}"{% if valor == fuente %} checked{% endif %}> {{ texto }}</label>{% endfor %}
+    </div>
+    <button class="btn bloque" type="submit">Usar esta fuente</button>
+  </form>
+  {% else %}
+  {% for valor, texto in fuentes %}{% if valor == fuente %}<p><b>{{ texto }}</b></p>{% endif %}{% endfor %}
+  <p class="peq suave">Solo quien tenga el permiso puede cambiar la fuente.</p>
   {% endif %}
 </section>
-
-<div class="dos-col" style="margin-top:14px">
-  <section class="tarjeta">
-    <p class="etiqueta">Fuente de la tasa</p>
-    {% if puede_fuente %}
-    <form method="post" action="{% url 'tasas:fuente' %}">{% csrf_token %}
-      <div class="segmento">
-      {% for valor, texto in fuentes %}
-        <label><input type="radio" name="fuente" value="{{ valor }}"{% if valor == fuente %} checked{% endif %}> {{ texto }}</label>
-      {% endfor %}
-      </div>
-      <button class="boton" type="submit">Usar esta fuente</button>
-    </form>
-    {% else %}
-    {% for valor, texto in fuentes %}{% if valor == fuente %}<p style="margin:0"><strong>{{ texto }}</strong></p>{% endif %}{% endfor %}
-    <p class="ayuda">Solo la administradora puede cambiar la fuente.</p>
-    {% endif %}
-  </section>
-  {% if puede_propia %}
-  <section class="tarjeta">
-    <p class="etiqueta">Tasa propia</p>
-    <form method="post" action="{% url 'tasas:propia' %}">{% csrf_token %}
-      <div class="campo"><label for="valor">Bs por 1 $</label><input type="text" id="valor" name="valor" inputmode="decimal" placeholder="245,60" required></div>
-      <button class="boton" type="submit">Registrar tasa propia</button>
-      <p class="ayuda">Para usarla, elija la fuente «Tasa propia».</p>
-    </form>
-  </section>
-  {% endif %}
-</div>
-
-<p class="etiqueta" style="margin-top:22px">Historial reciente</p>
-<div class="tarjeta">
-  <table class="historial">
-    <thead><tr><th>Fecha</th><th>Fuente</th><th class="num" style="text-align:right">Bs por $</th></tr></thead>
-    <tbody>
-    {% for t in historial %}
-      <tr><td>{{ t.consultada|date:"d/m/Y H:i" }}</td><td>{{ t.get_fuente_display }}{% if t.registrada_por %} · {{ t.registrada_por.username }}{% endif %}</td><td class="num">{{ t.valor|floatformat:2 }}</td></tr>
-    {% empty %}<tr><td colspan="3" class="vacio">Sin registros todavía.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</div>
+{% if puede_propia %}
+<section class="tarjeta"><p class="etiqueta">Tasa propia</p>
+  <form method="post" action="{% url 'tasas:propia' %}">{% csrf_token %}
+    <div class="campo"><label for="valor">Bs por 1 $</label><input type="text" id="valor" name="valor" inputmode="decimal" placeholder="245,60" required></div>
+    <button class="btn bloque" type="submit">Registrar tasa propia</button>
+    <p class="ayuda peq suave" style="margin-top:6px">Para usarla, elija la fuente «Tasa propia».</p>
+  </form>
+</section>
+{% endif %}
+<p class="etiqueta" style="margin-top:20px">Historial reciente</p>
+<div class="tarjeta" style="padding:6px"><div class="tabla-envoltura"><table class="tabla">
+  <thead><tr><th>Fecha</th><th>Fuente</th><th class="num">Bs por $</th></tr></thead>
+  <tbody>
+  {% for t in historial %}<tr><td>{{ t.consultada|date:"d/m/Y H:i" }}</td><td>{{ t.get_fuente_display }}{% if t.registrada_por %} · {{ t.registrada_por.username }}{% endif %}</td><td class="num">{{ t.valor|tasa }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="suave">Sin registros todavía.</td></tr>{% endfor %}
+  </tbody></table></div></div>
 {% endblock %}

@@ -1,7 +1,7 @@
 import re
 
 from django.contrib import messages
-from django.db.models import Q, Value
+from django.db.models import Count, Q, Sum, Value
 from django.db.models.functions import Concat
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,6 +10,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from bitacora import servicios as bit
 from catalogos.models import PrefijoTelefono, Zona
+from facturas import consultas
+from facturas.models import Factura
 from nucleo.permisos import permiso_requerido
 
 from .forms import ClienteForm, FiltroClientesForm
@@ -39,6 +41,8 @@ def _consulta(params):
         if digitos:
             cond |= Q(tel_plano__contains=digitos) | Q(numero__contains=digitos)
         qs = qs.filter(cond)
+    vigentes = Q(facturas__tipo='factura', facturas__anulada=False)
+    qs = qs.annotate(compras=Count('facturas', filter=vigentes), debe=Sum('facturas__saldo', filter=vigentes & Q(facturas__saldo__gt=0)))
     return qs, estado, datos
 
 
@@ -55,7 +59,14 @@ def lista(request):
 @permiso_requerido('clientes.view_cliente')
 def ficha(request, pk):
     cliente = get_object_or_404(Cliente.objects.select_related('zona', 'prefijo_telefono__pais'), pk=pk)
-    return render(request, 'clientes/ficha.html', {'seccion': 'clientes', 'cliente': cliente})
+    tasa = consultas.tasa_hoy()
+    qs, filtros = consultas.filtrar(request.GET, base=Factura.objects.filter(cliente=cliente))
+    facturas = consultas.anotar(list(qs), tasa)
+    contexto = {'seccion': 'clientes', 'cliente': cliente, 'resumen': consultas.resumen_cliente(cliente, tasa), 'facturas': facturas,
+                'filtros': filtros, 'tasa': tasa, **consultas.opciones_filtros()}
+    if request.headers.get('HX-Request') == 'true' and request.headers.get('HX-Target') == 'facturas-cliente':
+        return render(request, 'clientes/_facturas.html', contexto)
+    return render(request, 'clientes/ficha.html', contexto)
 
 
 def _formulario(request, cliente=None):

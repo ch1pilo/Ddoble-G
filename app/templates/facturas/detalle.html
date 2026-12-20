@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load iconos formato %}
+{% block titulo %}{% if f.es_borrador %}Borrador{% else %}Factura {{ f.codigo }}{% endif %}{% endblock %}
+{% block ancho %} ancho{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'facturas:lista' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if f.es_borrador %}Borrador{% else %}Factura {{ f.codigo }}{% endif %}</h1></header>
+<div class="cuerpo-2"><div class="col">
+  <div class="tarjeta"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div><div class="cod-grande" style="{% if f.es_borrador %}font-size:34px{% endif %}">{% if f.es_borrador %}Sin número{% else %}{{ f.codigo }}{% endif %}</div>
+      <div class="suave" style="margin-top:6px"><span class="tienda-tag">{{ f.categoria.prefijo }}</span> {{ f.categoria.nombre }} · {{ f.fecha|date:"d/m/Y" }}</div></div>
+    {% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</div>
+    <div class="dato" style="margin-top:12px"><span class="k">Cliente</span><a href="{% url 'clientes:ficha' f.cliente.pk %}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">{{ f.cliente }}</a></div>
+    {% if f.numero_compra %}<div class="dato"><span class="k">Compra</span><span>N.º {{ f.numero_compra }} en {{ f.categoria.nombre }}</span></div>{% endif %}
+    {% if f.anulada %}<p class="motivo-anul">Motivo de la anulación: {{ f.motivo_anulacion }}</p>{% endif %}
+  </div>
+  <section class="tarjeta"><p class="etiqueta">Artículos</p>
+    <div class="lista-art">{% for i in items %}<div class="a"><div>{{ i.descripcion }}<small>{{ i.cantidad }} × {{ i.precio_unitario|dolar }}</small></div><span class="monto"><b>{{ i.subtotal|dolar }}</b></span></div>{% endfor %}</div>
+    <div class="resumen" style="margin-top:10px">
+      <div class="r"><span>Subtotal</span><b>{{ f.subtotal|dolar }}</b></div>
+      <div class="r"><span>Descuento{% if f.descuento_tipo == 'porcentaje' and f.descuento_valor %} ({{ f.descuento_valor|pct }} %){% endif %}</span><b>−{{ f.descuento_monto|dolar }}</b></div>
+      <div class="r"><span>Envío</span><b>{{ f.envio|dolar }}</b></div>
+      <div class="r total"><span>Total</span><span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
+      {% if f.es_emitida %}<div class="tasa">Tasa guardada al facturar: {{ f.tasa_valor|tasa }} · {{ f.emitida_en|date:"d/m/Y" }}</div>
+      {% elif tasa %}<div class="tasa">Tasa de hoy: {{ tasa.valor|tasa }} · {{ tasa.fecha|date:"d/m/Y" }}. Se guardará al convertir en factura.</div>{% endif %}
+    </div>
+  </section>
+</div><div class="col">
+  {% if f.es_emitida %}
+  <section class="tarjeta"><p class="etiqueta">Estado del pedido</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="etq neutra" style="font-size:14px">{{ f.estado_pedido.nombre }}</span></div>
+</section>
+  <section class="tarjeta"><p class="etiqueta">Abonos</p>
+    <p class="peq suave">Todavía no hay abonos registrados.</p>
+    <div class="resumen" style="margin-top:8px"><div class="r"><span>Pagado</span><b>{{ f.pagado|dolar }}</b></div>
+      <div class="r total{% if f.con_saldo %} vino{% endif %}"><span>Saldo</span><span class="monto"><b{% if f.con_saldo %} class="neg"{% endif %}>{{ f.saldo|dolar }}</b><small>{{ f.saldo_bs|bolivar }}</small></span></div>
+      {% if tasa %}<div class="tasa">Equivalente en Bs a la tasa de hoy ({{ tasa.valor|tasa }})</div>{% endif %}</div></section>
+  {% endif %}
+  <div class="btns">
+    {% if f.es_borrador and puede_convertir %}
+    <form method="post" action="{% url 'facturas:convertir' f.pk %}">{% csrf_token %}<button class="btn bloque" type="submit">Convertir en factura</button></form>{% endif %}
+    {% if puede_abono %}<button class="btn bloque" type="button" disabled title="Disponible próximamente">{% icono "n-mas" 18 %} Registrar abono</button>{% endif %}
+    {% if puede_comprobante %}<button class="btn sec bloque" type="button" disabled title="Disponible próximamente">{% icono "n-facturas" 18 %} Comprobante</button>{% endif %}
+    {% if puede_editar %}<a class="btn sec bloque" href="{% url 'facturas:editar' f.pk %}">{% icono "pencil" 18 %} Editar</a>{% endif %}
+    {% if puede_anular %}
+    <details class="motivo"><summary class="btn peligro bloque">{% icono "anular" 18 %} {% if f.es_borrador %}Descartar borrador{% else %}Anular factura{% endif %}</summary>
+      <form method="post" action="{% url 'facturas:anular' f.pk %}">{% csrf_token %}
+        <label class="peq suave" for="motivo">Motivo (obligatorio)</label>
+        <input type="text" id="motivo" name="motivo" maxlength="255" required placeholder="Ej.: la clienta canceló el pedido">
+        <button class="btn peligro" type="submit">Confirmar</button>
+        <p class="peq suave">No se borra: queda anulada y registrada en la bitácora{% if f.es_emitida %}; su número no se reutiliza y no cuenta como compra{% endif %}.</p></form></details>
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

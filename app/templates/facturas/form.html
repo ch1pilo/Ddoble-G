@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load iconos formato %}
+{% block titulo %}{% if factura %}{% if factura.es_borrador %}Editar borrador{% else %}Editar {{ factura.codigo }}{% endif %}{% else %}Nueva factura{% endif %}{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% if factura %}{% url 'facturas:detalle' factura.pk %}{% else %}{% url 'facturas:lista' %}{% endif %}" aria-label="Volver">{% icono "chevron-left" %}</a>
+  <h1>{% if not factura %}Nueva factura{% elif factura.es_borrador %}Editar borrador{% else %}Editar {{ factura.codigo }}{% endif %}</h1></header>
+<form method="post" id="form-factura" action="{{ request.path }}" novalidate
+      hx-post="{% url 'facturas:recalcular' %}" hx-trigger="change" hx-target="#resumen" hx-swap="innerHTML">
+  {% csrf_token %}
+  {% if factura %}<input type="hidden" name="factura" value="{{ factura.pk }}">{% endif %}
+  {% for e in errores %}<div class="aviso error">{% icono "alert" %}<span>{{ e }}</span></div>{% endfor %}
+
+  <section class="tarjeta">
+    {% if bloqueado %}
+    <div class="dato"><span class="k">Cliente</span><b>{{ cliente }}</b></div>
+    <div class="dato"><span class="k">Tienda</span><span><span class="tienda-tag">{{ categoria.prefijo }}</span> {{ categoria.nombre }}</span></div>
+    <input type="hidden" name="cliente" value="{{ cliente.pk }}"><input type="hidden" name="categoria" value="{{ categoria.pk }}">
+    <p class="peq suave" style="margin-top:6px">El cliente y la tienda de una factura emitida no se cambian.</p>
+    {% else %}
+    <div class="campo"><label for="q_cliente">Cliente</label>
+      <div class="campo-busca">{% icono "search" %}<input id="q_cliente" name="q_cliente" type="search" autocomplete="off" placeholder="Nombre o teléfono"
+        hx-get="{% url 'facturas:buscar_cliente' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados-cliente" hx-swap="innerHTML" hx-include="this"></div>
+      <div id="resultados-cliente" class="buscar-resultados"></div>
+      <div id="cliente-elegido">{% include "facturas/_cliente_elegido.html" %}</div></div>
+    <div class="campo" style="margin-top:14px"><span class="lbl">Tienda</span>
+      <div class="segmento varios" role="radiogroup" aria-label="Tienda">
+        {% for t in tiendas %}<label><input type="radio" name="categoria" value="{{ t.pk }}"{% if categoria.pk == t.pk %} checked{% endif %}> {{ t.nombre }} · {{ t.prefijo }}</label>{% endfor %}
+      </div></div>
+    {% endif %}
+    <div id="aviso-descuento">{% include "facturas/_aviso.html" %}</div>
+  </section>
+
+  <section class="tarjeta"><p class="etiqueta">Artículos</p>
+    <div id="articulos">{% include "facturas/_articulos.html" %}</div>
+    <button type="button" class="btn sec bloque" hx-post="{% url 'facturas:agregar_linea' %}" hx-target="#articulos" hx-swap="innerHTML" hx-include="#form-factura">{% icono "n-mas" 18 %} Agregar artículo</button>
+  </section>
+
+  <section class="tarjeta"><p class="etiqueta">Descuento y envío</p>
+    <div class="campo"><span class="lbl">Descuento (se escribe a mano)</span>
+      <div class="segmento" role="radiogroup" aria-label="Tipo de descuento">
+        <label><input type="radio" name="descuento_tipo" value="porcentaje"{% if raw.descuento_tipo == 'porcentaje' %} checked{% endif %}> Porcentaje %</label>
+        <label><input type="radio" name="descuento_tipo" value="monto"{% if raw.descuento_tipo == 'monto' %} checked{% endif %}> Monto $</label></div></div>
+    <div class="dos"><div class="campo"><label for="descuento_valor">Descuento</label><input id="descuento_valor" name="descuento_valor" value="{{ raw.descuento_valor }}" inputmode="decimal" placeholder="0"></div>
+      <div class="campo"><label for="envio">Envío $</label><input id="envio" name="envio" value="{{ raw.envio }}" inputmode="decimal" placeholder="0,00"></div></div>
+  </section>
+
+  <section class="tarjeta"><p class="etiqueta">Resumen</p><div id="resumen">{% include "facturas/_resumen.html" %}</div></section>
+
+  <div class="btns">
+    {% if not factura or factura.es_borrador %}
+      {% if perms.facturas.convertir_factura %}<button class="btn bloque" type="submit" name="accion" value="convertir">Convertir en factura</button>
+      <p class="nota" id="nota-numero" style="margin:-2px 0 2px">{% include "facturas/_nota_numero.html" %}</p>{% endif %}
+      <button class="btn sec bloque" type="submit" name="accion" value="guardar">Guardar borrador</button>
+    {% else %}
+      <button class="btn bloque" type="submit" name="accion" value="guardar">Guardar cambios</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

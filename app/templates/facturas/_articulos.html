@@ -1,0 +1,9 @@
+{% load iconos formato %}
+{% for l, sub in lineas %}
+<div class="linea-art"><div class="cab"><span>Artículo {{ forloop.counter }}</span>
+  {% if lineas|length > 1 %}<button type="button" class="quitar" hx-post="{% url 'facturas:quitar_linea' forloop.counter0 %}" hx-target="#articulos" hx-swap="innerHTML" hx-include="#form-factura">{% icono "basura" 16 %} Quitar</button>{% endif %}</div>
+  <div class="campo"><label for="desc-{{ forloop.counter0 }}">Descripción</label><input id="desc-{{ forloop.counter0 }}" name="desc" value="{{ l.descripcion }}" maxlength="200"></div>
+  <div class="tres"><div class="campo"><label for="cant-{{ forloop.counter0 }}">Cantidad</label><input id="cant-{{ forloop.counter0 }}" name="cant" value="{{ l.cantidad }}" inputmode="numeric"></div>
+    <div class="campo"><label for="precio-{{ forloop.counter0 }}">Precio $</label><input id="precio-{{ forloop.counter0 }}" name="precio" value="{{ l.precio }}" inputmode="decimal"></div>
+    <div class="campo"><label for="sub-{{ forloop.counter0 }}">Subtotal</label><input id="sub-{{ forloop.counter0 }}" value="{% if sub is not None %}{{ sub|dolar }}{% endif %}" readonly tabindex="-1"></div></div></div>
+{% endfor %}

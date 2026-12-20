@@ -1,0 +1,18 @@
+from django.urls import path
+
+from . import views
+
+app_name = 'facturas'
+urlpatterns = [
+    path('', views.lista, name='lista'),
+    path('nueva/', views.nueva, name='nueva'),
+    path('resumen/', views.recalcular, name='recalcular'),
+    path('linea/agregar/', views.agregar_linea, name='agregar_linea'),
+    path('linea/<int:indice>/quitar/', views.quitar_linea, name='quitar_linea'),
+    path('clientes/buscar/', views.buscar_cliente, name='buscar_cliente'),
+    path('clientes/elegir/', views.elegir_cliente, name='elegir_cliente'),
+    path('<int:pk>/', views.detalle, name='detalle'),
+    path('<int:pk>/editar/', views.editar, name='editar'),
+    path('<int:pk>/convertir/', views.convertir, name='convertir'),
+    path('<int:pk>/anular/', views.anular, name='anular'),
+]

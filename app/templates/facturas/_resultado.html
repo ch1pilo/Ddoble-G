@@ -1,0 +1,16 @@
+{% load formato iconos %}
+{% for mes, facturas in grupos %}
+<div class="mes"><h2>{{ mes }}</h2><span>{{ facturas|length }} factura{{ facturas|length|pluralize }}</span></div>
+<div class="solo-movil">{% for f in facturas %}{% include "facturas/_item.html" %}{% endfor %}</div>
+<div class="solo-escritorio tarjeta" style="padding:6px"><div class="tabla-envoltura"><table class="tabla">
+  <thead><tr><th>Código</th><th>Cliente</th><th>Tienda</th><th>Fecha</th><th>Pedido</th><th>Pago</th><th class="num">Total $</th><th class="num">Total Bs</th><th class="num">Saldo</th></tr></thead>
+  <tbody>{% for f in facturas %}<tr>
+    <td>{% if f.es_borrador %}<a class="suave" style="font-style:italic" href="{% url 'facturas:detalle' f.pk %}">Borrador</a>{% else %}<a class="cod" href="{% url 'facturas:detalle' f.pk %}">{{ f.codigo }}</a>{% endif %}</td>
+    <td>{{ f.cliente }}</td><td>{{ f.categoria.nombre }}</td><td>{{ f.fecha|date:"d/m" }}</td>
+    <td>{% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% endif %}</td>
+    <td>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</td>
+    <td class="num"><b>{{ f.total|dolar }}</b></td><td class="num suave">{{ f.bs|bolivar }}</td>
+    <td class="num">{% if f.con_saldo %}<b class="vino">{{ f.saldo|dolar }}</b>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% empty %}
+<div class="tarjeta contenido-vacio" style="margin-top:14px">{% icono "n-facturas" 36 %}<p>No hay facturas con esos filtros.</p></div>
+{% endfor %}
