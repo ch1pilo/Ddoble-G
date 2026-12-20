@@ -1,4 +1,4 @@
-"""Grupos «Administrador» (todo) y «Ayudante» (crear/editar clientes y ver). Superusuario aparte.
+"""Grupo «Administrador» con todos los permisos (sin delete_*). Los demás grupos los crea Georgina desde Ajustes.
 
 Los permisos se crean aquí mismo (Django los crea normalmente después de migrar) para poder asignarlos.
 """
@@ -6,10 +6,6 @@ from django.contrib.auth.management import create_permissions
 from django.db import migrations
 
 APPS_ADMIN = ['catalogos', 'clientes', 'tasas']
-PERMISOS_AYUDANTE = [
-    ('clientes', 'view_cliente'), ('clientes', 'add_cliente'), ('clientes', 'change_cliente'),
-    ('tasas', 'view_tasacambio'),
-]
 
 
 def crear(apps, schema_editor):
@@ -28,10 +24,6 @@ def crear(apps, schema_editor):
     permisos += list(Permission.objects.filter(content_type__app_label='auth',
                                                codename__in=['add_user', 'change_user', 'view_user', 'view_group']))
     admin.permissions.set(permisos)
-
-    ayudante, _ = Group.objects.get_or_create(name='Ayudante')
-    ayudante.permissions.set([
-        Permission.objects.get(content_type__app_label=app, codename=cod) for app, cod in PERMISOS_AYUDANTE])
 
 
 class Migration(migrations.Migration):

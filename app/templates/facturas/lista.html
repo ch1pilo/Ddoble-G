@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load iconos formato %}
+{% block titulo %}Facturas{% endblock %}
+{% block ancho %} ancho{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Facturas</h1></header>
+<section class="tarjeta crema por-cobrar d" aria-label="Por cobrar">
+  <div><p class="etiqueta" style="margin:0 0 6px">Por cobrar</p><div class="cifra">{{ por_cobrar.total|dolar }}</div>
+    <div class="bs">{% if por_cobrar.bs is not None %}{{ por_cobrar.bs|bolivar }}{% else %}Sin tasa registrada{% endif %}</div></div>
+  <div class="cuenta">{{ por_cobrar.n }} factura{{ por_cobrar.n|pluralize }}<br>con saldo</div></section>
+<form class="busca" method="get" action="{% url 'facturas:lista' %}" id="form-filtros" role="search"
+      hx-get="{% url 'facturas:lista' %}" hx-target="#resultado" hx-swap="innerHTML" hx-push-url="false"
+      hx-trigger="input changed delay:250ms from:#q, change from:.filtro">
+  <input type="hidden" name="tienda" value="{{ filtros.tienda }}">
+  <div class="campo-busca">{% icono "search" %}<label class="oculto-visual" for="q">Buscar</label>
+    <input type="search" id="q" name="q" value="{{ filtros.q }}" placeholder="Cliente, código o teléfono" autocomplete="off"></div>
+  <button type="button" class="btn-icono" data-toggle="filtros" aria-expanded="false" aria-label="Filtros">{% icono "n-ajustes" %}</button>
+</form>
+<div class="chips" role="group" aria-label="Tienda">
+  <a class="chip{% if not filtros.tienda %} activo{% endif %}" href="{% url 'facturas:lista' %}">Todas</a>
+  {% for t in tiendas %}<a class="chip{% if filtros.tienda == t.pk|stringformat:'s' %} activo{% endif %}" href="?tienda={{ t.pk }}">{{ t.nombre }}</a>{% endfor %}
+  <a class="chip{% if filtros.tienda == 'borradores' %} activo{% endif %}" href="?tienda=borradores">Borradores</a>
+</div>
+<div class="panel oculto" id="filtros">
+  <div class="fila-filtros">
+  <div class="campo"><label for="pedido">Estado del pedido</label><select id="pedido" name="pedido" class="filtro" form="form-filtros"><option value="">Todos</option>
+    {% for e in estados %}<option value="{{ e.pk }}"{% if filtros.pedido == e.pk|stringformat:'s' %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="pago">Estado de pago</label><select id="pago" name="pago" class="filtro" form="form-filtros"><option value="">Todos</option>
+    {% for v, t in pagos %}<option value="{{ v }}"{% if filtros.pago == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="mes">Mes</label><select id="mes" name="mes" class="filtro" form="form-filtros"><option value="">Todos</option>
+    {% for v, t in meses %}<option value="{{ v }}"{% if filtros.mes == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  </div>
+</div>
+<div id="resultado">{% include "facturas/_resultado.html" %}</div>
+{% endblock %}

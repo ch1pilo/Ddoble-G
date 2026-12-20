@@ -10,6 +10,9 @@ class Bitacora(models.Model):
         EDITAR = 'editar', 'Editar'
         DESACTIVAR = 'desactivar', 'Desactivar'
         ACTIVAR = 'activar', 'Activar'
+        EMITIR = 'emitir', 'Convertir en factura'
+        ANULAR = 'anular', 'Anular'
+        ESTADO = 'estado', 'Cambiar estado'
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
     tabla = models.CharField(max_length=80)

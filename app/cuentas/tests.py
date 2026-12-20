@@ -3,13 +3,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from bitacora.models import Bitacora
+from nucleo.pruebas import grupo_ayudante, grupo_con, usuario
 from catalogos.models import Categoria, Configuracion, EscalaDescuento, EstadoPedido, FormaPago, Pais, PrefijoTelefono, Zona
-
-
-def usuario(nombre, grupo):
-    u = User.objects.create_user(nombre, password='clave-de-prueba-123')
-    u.groups.add(Group.objects.get(name=grupo))
-    return u
 
 
 class DatosInicialesTests(TestCase):
@@ -42,7 +37,7 @@ class DatosInicialesTests(TestCase):
 
     def test_formas_de_pago_y_configuracion(self):
         self.assertEqual(set(FormaPago.objects.values_list('nombre', flat=True)),
-                         {'Pago móvil', 'Zelle', 'Efectivo $', 'Efectivo Bs', 'Binance'})
+                         {'Pago móvil', 'Zelle', 'Efectivo $', 'Efectivo Bs', 'Binance'} | {'Transferencia'})
         self.assertEqual(Configuracion.obtener('fuente_tasa'), 'bcv_usd')
         self.assertEqual(Configuracion.obtener('nombre_tienda'), 'Doble G Collection')
         self.assertEqual(Configuracion.obtener('telefono_tienda'), '+584127802731')
@@ -50,20 +45,21 @@ class DatosInicialesTests(TestCase):
     def test_escala_de_descuento_vacia(self):
         self.assertEqual(EscalaDescuento.objects.count(), 0)
 
-    def test_grupos(self):
+    def test_solo_existe_el_grupo_administrador(self):
+        self.assertEqual(list(Group.objects.values_list('name', flat=True)), ['Administrador'])
+
+    def test_administrador_tiene_todo_sin_delete(self):
         admin = Group.objects.get(name='Administrador')
-        ayudante = Group.objects.get(name='Ayudante')
-        permisos_ayudante = set(ayudante.permissions.values_list('codename', flat=True))
-        self.assertEqual(permisos_ayudante, {'view_cliente', 'add_cliente', 'change_cliente', 'view_tasacambio'})
         permisos_admin = set(admin.permissions.values_list('codename', flat=True))
-        self.assertTrue({'gestionar_ajustes', 'registrar_tasa_propia', 'cambiar_fuente_tasa', 'desactivar_cliente'} <= permisos_admin)
+        self.assertTrue({'gestionar_ajustes', 'registrar_tasa_propia', 'cambiar_fuente_tasa', 'actualizar_tasa',
+                         'desactivar_cliente', 'gestionar_grupos'} <= permisos_admin)
         self.assertFalse([p for p in permisos_admin if p.startswith('delete_')])
 
 
 class AjustesPermisosTests(TestCase):
     def setUp(self):
         self.admin = usuario('georgina', 'Administrador')
-        self.ayudante = usuario('ayudante', 'Ayudante')
+        self.ayudante = usuario('ayudante', grupo_ayudante())
 
     def test_ayudante_no_entra_a_ajustes(self):
         self.client.force_login(self.ayudante)
@@ -80,7 +76,7 @@ class AjustesPermisosTests(TestCase):
 
     def test_administrador_entra(self):
         self.client.force_login(self.admin)
-        for url in ['/ajustes/', '/ajustes/categorias/', '/ajustes/estados/', '/ajustes/escalas/', '/ajustes/zonas/',
+        for url in ['/ajustes/', '/ajustes/tiendas/', '/ajustes/estados/', '/ajustes/escalas/', '/ajustes/zonas/',
                     '/ajustes/paises/', '/ajustes/prefijos/', '/ajustes/formas-pago/', '/ajustes/comprobante/', '/ajustes/usuarios/']:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
@@ -148,14 +144,14 @@ class UsuariosTests(TestCase):
         self.client.force_login(self.admin)
         r = self.client.post('/ajustes/usuarios/nuevo/', {
             'username': 'nueva', 'first_name': 'Nueva', 'last_name': 'Ayuda',
-            'grupo': Group.objects.get(name='Ayudante').pk, 'password1': 'Clave-Segura-2026', 'password2': 'Clave-Segura-2026'})
+            'grupo': grupo_ayudante().pk, 'password1': 'Clave-Segura-2026', 'password2': 'Clave-Segura-2026'})
         self.assertEqual(r.status_code, 302)
         u = User.objects.get(username='nueva')
-        self.assertEqual(list(u.groups.values_list('name', flat=True)), ['Ayudante'])
+        self.assertEqual(list(u.groups.values_list('name', flat=True)), ['Ayudante de prueba'])
         self.assertTrue(Bitacora.objects.filter(tabla='auth_user', registro_id=u.pk, accion='crear').exists())
 
     def test_desactivar_usuario_exige_motivo(self):
-        u = usuario('ayudante', 'Ayudante')
+        u = usuario('ayudante', grupo_ayudante())
         self.client.force_login(self.admin)
         self.client.post(f'/ajustes/usuarios/{u.pk}/desactivar/', {'motivo': ''})
         u.refresh_from_db()
@@ -189,3 +185,89 @@ class UsuariosTests(TestCase):
         r = self.client.post('/entrar/', {'username': 'georgina', 'password': 'clave-de-prueba-123'})
         self.assertEqual(r.status_code, 200)
         self.assertNotIn('_auth_user_id', self.client.session)
+
+
+class GruposTests(TestCase):
+    def setUp(self):
+        self.admin = usuario('georgina', 'Administrador')
+        self.client.force_login(self.admin)
+
+    def crear(self, nombre='Cobranza', permisos=('clientes.view_cliente', 'tasas.view_tasacambio')):
+        return self.client.post('/ajustes/grupos/nuevo/', {'nombre': nombre, 'permisos': list(permisos)})
+
+    def test_crear_grupo_con_permisos_y_bitacora(self):
+        r = self.crear()
+        self.assertEqual(r.status_code, 302)
+        g = Group.objects.get(name='Cobranza')
+        self.assertEqual(set(g.permissions.values_list('codename', flat=True)), {'view_cliente', 'view_tasacambio'})
+        b = Bitacora.objects.get(tabla='auth_group', registro_id=g.pk, accion='crear')
+        self.assertEqual(b.despues['permisos'], ['clientes.view_cliente', 'tasas.view_tasacambio'])
+
+    def test_no_acepta_permisos_de_borrado_ni_fuera_del_catalogo(self):
+        for malo in ('clientes.delete_cliente', 'auth.delete_user', 'auth.change_group'):
+            r = self.crear(nombre='Malo', permisos=('clientes.view_cliente', malo))
+            self.assertEqual(r.status_code, 200)
+            self.assertFalse(Group.objects.filter(name='Malo').exists(), malo)
+
+    def test_la_pantalla_no_muestra_permisos_delete(self):
+        r = self.client.get('/ajustes/grupos/nuevo/')
+        self.assertNotContains(r, 'delete_')
+        self.assertContains(r, 'clientes.view_cliente')
+
+    def test_nombre_obligatorio_y_unico(self):
+        self.assertEqual(self.crear(nombre='  ').status_code, 200)
+        self.crear()
+        self.assertEqual(self.crear(nombre='cobranza').status_code, 200)
+        self.assertEqual(Group.objects.filter(name__iexact='cobranza').count(), 1)
+
+    def test_editar_grupo_cambia_permisos_y_deja_antes_y_despues(self):
+        self.crear()
+        g = Group.objects.get(name='Cobranza')
+        self.client.post(f'/ajustes/grupos/{g.pk}/', {'nombre': 'Cobranza 2', 'permisos': ['clientes.add_cliente']})
+        g.refresh_from_db()
+        self.assertEqual(g.name, 'Cobranza 2')
+        self.assertEqual(list(g.permissions.values_list('codename', flat=True)), ['add_cliente'])
+        b = Bitacora.objects.get(tabla='auth_group', registro_id=g.pk, accion='editar')
+        self.assertEqual(b.antes['nombre'], 'Cobranza')
+        self.assertEqual(b.despues['permisos'], ['clientes.add_cliente'])
+
+    def test_sin_permiso_gestionar_grupos_es_403(self):
+        u = usuario('otra', grupo_ayudante())
+        self.client.force_login(u)
+        for url in ['/ajustes/grupos/', '/ajustes/grupos/nuevo/']:
+            self.assertEqual(self.client.get(url).status_code, 403, url)
+        self.assertEqual(self.crear().status_code, 403)
+        self.assertFalse(Group.objects.filter(name='Cobranza').exists())
+
+    def test_desactivar_grupo_exige_motivo_y_quita_permisos_a_sus_usuarios(self):
+        g = grupo_con('Cobranza', 'clientes.view_cliente')
+        u = usuario('cobra', g)
+        self.assertTrue(User.objects.get(pk=u.pk).has_perm('clientes.view_cliente'))
+        self.client.post(f'/ajustes/grupos/{g.pk}/desactivar/', {'motivo': ' '})
+        self.assertTrue(User.objects.get(pk=u.pk).has_perm('clientes.view_cliente'))
+        self.client.post(f'/ajustes/grupos/{g.pk}/desactivar/', {'motivo': 'Ya no se usa'})
+        self.assertFalse(User.objects.get(pk=u.pk).has_perm('clientes.view_cliente'))
+        self.client.force_login(u)
+        self.assertEqual(self.client.get('/clientes/').status_code, 403)
+        self.assertEqual(Bitacora.objects.get(tabla='auth_group', accion='desactivar').motivo, 'Ya no se usa')
+        self.client.force_login(self.admin)
+        self.client.post(f'/ajustes/grupos/{g.pk}/activar/')
+        self.assertTrue(User.objects.get(pk=u.pk).has_perm('clientes.view_cliente'))
+
+    def test_no_puede_desactivar_su_propio_grupo(self):
+        admin_g = Group.objects.get(name='Administrador')
+        self.client.post(f'/ajustes/grupos/{admin_g.pk}/desactivar/', {'motivo': 'x'})
+        self.assertTrue(User.objects.get(pk=self.admin.pk).has_perm('catalogos.gestionar_ajustes'))
+
+    def test_el_formulario_de_usuario_no_ofrece_grupos_inactivos(self):
+        g = grupo_con('Viejo', 'clientes.view_cliente')
+        self.client.post(f'/ajustes/grupos/{g.pk}/desactivar/', {'motivo': 'obsoleto'})
+        self.assertNotContains(self.client.get('/ajustes/usuarios/nuevo/'), f'<option value="{g.pk}"')
+        r = self.client.post('/ajustes/usuarios/nuevo/', {'username': 'x1', 'grupo': g.pk,
+                                                          'password1': 'Clave-Segura-2026', 'password2': 'Clave-Segura-2026'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username='x1').exists())
+
+    def test_nada_de_rutas_para_borrar_grupos(self):
+        g = grupo_con('Cobranza')
+        self.assertEqual(self.client.post(f'/ajustes/grupos/{g.pk}/eliminar/').status_code, 404)

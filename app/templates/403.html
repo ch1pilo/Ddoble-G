@@ -2,10 +2,10 @@
 {% load iconos %}
 {% block titulo %}Sin permiso{% endblock %}
 {% block contenido %}
-<div class="tarjeta vacio">{% icono "lock" 40 %}<h2>No tiene permiso para esta pantalla</h2>
-  <p>Si la necesita, pídasela a la administradora.</p>
-  <a class="boton suave" href="{% url 'facturas:lista' %}">Volver al inicio</a></div>
+<div class="tarjeta contenido-vacio">{% icono "lock" 40 %}<h2>No tiene permiso para esta pantalla</h2>
+  <p style="margin:6px 0 14px">Si la necesita, pídasela a la administradora.</p>
+  <a class="btn sec" href="{% url 'inicio' %}">Volver al inicio</a></div>
 {% endblock %}
 {% block publico %}
-<main class="entrar"><div class="tarjeta vacio"><h2>Sin permiso</h2><a class="boton" href="{% url 'cuentas:entrar' %}">Entrar</a></div></main>
+<main class="entrar-centro"><div class="tarjeta contenido-vacio"><h2>Sin permiso</h2><a class="btn" href="{% url 'cuentas:entrar' %}">Entrar</a></div></main>
 {% endblock %}

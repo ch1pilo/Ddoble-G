@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% load iconos %}
-{% block titulo %}Datos del comprobante{% endblock %}
+{% block titulo %}Datos de la tienda{% endblock %}
 {% block contenido %}
-<a class="migas" href="{% url 'ajustes:menu' %}">{% icono "chevron-left" 16 %} Ajustes</a>
-<header class="encabezado"><div><h1>Datos del comprobante</h1><p>Lo que sale impreso en cada factura.</p></div></header>
-<div class="tarjeta" style="max-width:560px">
-  <form method="post">{% csrf_token %}
-    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
-    <div class="acciones"><button class="boton" type="submit">Guardar</button></div>
-  </form>
-</div>
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Datos de la tienda</h1></header>
+<p class="peq suave" style="margin-bottom:10px">Estos datos salen en el comprobante que se envía al cliente.</p>
+<section class="tarjeta"><form method="post">{% csrf_token %}
+  {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+  <div class="btns"><button class="btn bloque" type="submit">Guardar</button></div>
+</form></section>
 {% endblock %}

@@ -1,13 +1,10 @@
-{% load iconos %}
+{% load iconos formato %}
 {% for c in clientes %}
-<a class="fila-cliente{% if not c.activo %} apagada{% endif %}" href="{% url 'clientes:ficha' c.pk %}">
-  <div class="fc-nombre"><strong>{{ c.nombre }} {{ c.apellido }}</strong><span class="fc-tel">{{ c.telefono }}</span></div>
-  <div class="fc-zona"><span>{{ c.zona.nombre }}</span>
-    <span class="insignia {{ c.zona.modalidad }}">{{ c.zona.get_modalidad_display }}</span>
-    {% if not c.activo %}<span class="insignia inactivo">Inactivo</span>{% endif %}</div>
-  <div class="fc-cifras"><span>Saldo <b>—</b></span><span>Compras <b>—</b></span></div>
-  <span class="chev">{% icono "chevron-right" 18 %}</span>
+<a class="item{% if not c.activo %} apagado{% endif %}" href="{% url 'clientes:ficha' c.pk %}">
+  <div class="fila"><div><div class="cli grande">{{ c.nombre }} {{ c.apellido }}</div><div class="peq suave">{{ c.telefono }}</div></div>
+    {% if c.debe %}<span class="resta" style="text-align:right">Debe<br>{{ c.debe|dolar }}</span>{% endif %}</div>
+  <div class="meta"><span>{{ c.zona.nombre }} – {{ c.zona.get_modalidad_display|lower }}{% if not c.activo %} · <span class="etq inactivo">Inactivo</span>{% endif %}</span><span>{{ c.compras|default:0 }} compra{{ c.compras|default:0|pluralize }}</span></div>
 </a>
 {% empty %}
-<div class="tarjeta vacio">{% icono "users" 36 %}<p>No hay clientes con esos filtros.</p></div>
+<div class="tarjeta contenido-vacio">{% icono "users" 36 %}<p>No hay clientes con esos filtros.</p></div>
 {% endfor %}

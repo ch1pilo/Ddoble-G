@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}{% if grupo %}{{ grupo.name }}{% else %}Nuevo grupo{% endif %}{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:grupos' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if grupo %}{{ grupo.name }}{% else %}Nuevo grupo{% endif %}</h1></header>
+{% if grupo and not activo %}<div class="aviso">{% icono "info" %}<span>Este grupo está desactivado: sus usuarios no tienen los permisos de abajo.{% if motivo %} Motivo: {{ motivo }}.{% endif %}</span></div>{% endif %}
+<form method="post" id="form-grupo">{% csrf_token %}
+  {% if error %}<div class="aviso error">{{ error }}</div>{% endif %}
+  <section class="tarjeta"><div class="campo"><label for="nombre">Nombre del grupo</label><input id="nombre" name="nombre" value="{{ nombre }}" maxlength="150" required></div></section>
+  {% for titulo, items in modulos %}
+  <section class="tarjeta"><p class="etiqueta">{{ titulo }}</p>
+    {% for codigo, etq, marcado in items %}<label class="permiso"><input type="checkbox" name="permisos" value="{{ codigo }}"{% if marcado %} checked{% endif %}> {{ etq }}</label>{% endfor %}
+  </section>
+  {% endfor %}
+  <div class="btns"><button class="btn bloque" type="submit">Guardar</button></div>
+</form>
+{% if grupo %}
+<div class="btns">
+  {% if activo %}
+  <details class="motivo"><summary class="btn peligro bloque">{% icono "anular" 18 %} Desactivar grupo</summary>
+    <form method="post" action="{% url 'ajustes:grupo_desactivar' grupo.pk %}">{% csrf_token %}
+      <label class="peq suave" for="mg">Motivo (obligatorio)</label>
+      <input type="text" id="mg" name="motivo" maxlength="255" required placeholder="Ej.: ya no se usa">
+      <button class="btn peligro" type="submit">Confirmar</button>
+      <p class="peq suave">Sus usuarios pierden el acceso que daba este grupo. No se borra.</p></form></details>
+  {% else %}
+  <form method="post" action="{% url 'ajustes:grupo_activar' grupo.pk %}">{% csrf_token %}<button class="btn sec bloque" type="submit">Reactivar grupo</button></form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

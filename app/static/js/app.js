@@ -9,3 +9,15 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cerrar(); } });
 })();
+
+// Paneles que se abren y cierran (data-toggle="id") y botón de motivo obligatorio.
+(function () {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-toggle]');
+    if (!b) { return; }
+    var p = document.getElementById(b.getAttribute('data-toggle'));
+    if (!p) { return; }
+    var oculto = p.classList.toggle('oculto');
+    b.setAttribute('aria-expanded', oculto ? 'false' : 'true');
+  });
+})();

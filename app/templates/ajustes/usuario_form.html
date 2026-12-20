@@ -2,12 +2,9 @@
 {% load iconos %}
 {% block titulo %}Usuario{% endblock %}
 {% block contenido %}
-<a class="migas" href="{% url 'ajustes:usuarios' %}">{% icono "chevron-left" 16 %} Usuarios y grupos</a>
-<header class="encabezado"><div><h1>{% if obj %}Editar usuario{% else %}Nuevo usuario{% endif %}</h1></div></header>
-<div class="tarjeta" style="max-width:560px">
-  <form method="post">{% csrf_token %}
-    {% for campo in form %}{% include "_campo.html" %}{% endfor %}
-    <div class="acciones"><button class="boton" type="submit">Guardar</button><a class="boton suave" href="{% url 'ajustes:usuarios' %}">Cancelar</a></div>
-  </form>
-</div>
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:usuarios' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if obj %}Editar usuario{% else %}Nuevo usuario{% endif %}</h1></header>
+<section class="tarjeta"><form method="post">{% csrf_token %}
+  {% for campo in form %}{% include "_campo.html" %}{% endfor %}
+  <div class="btns"><button class="btn bloque" type="submit">Guardar</button><a class="btn sec bloque" href="{% url 'ajustes:usuarios' %}">Cancelar</a></div>
+</form></section>
 {% endblock %}

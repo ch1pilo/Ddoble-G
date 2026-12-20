@@ -2,39 +2,28 @@
 {% load iconos %}
 {% block titulo %}{{ cat.titulo }}{% endblock %}
 {% block contenido %}
-<a class="migas" href="{% url 'ajustes:menu' %}">{% icono "chevron-left" 16 %} Ajustes</a>
-<header class="encabezado">
-  <div><h1>{{ cat.titulo }}</h1>{% if cat.ayuda %}<p>{{ cat.ayuda }}</p>{% endif %}</div>
-  <a class="boton" href="{% url 'ajustes:nuevo' cat.slug %}">{% icono "plus" 18 %} Nuevo</a>
-</header>
-<div class="tarjeta">
-  <ul class="items">
-  {% for f in filas %}
-    <li class="item{% if f.obj.activo == False %} apagado{% endif %}">
-      <div class="item-cab">
-        <strong>{{ f.titulo }}</strong>
-        {% if not f.obj.activo %}<span class="insignia inactivo">Inactivo</span>{% endif %}
-      </div>
-      <p class="celdas">{% for etq, v in f.celdas %}<span>{{ etq }}: <b>{{ v }}</b></span>{% endfor %}</p>
-      {% if f.obj.motivo_desactivacion and not f.obj.activo %}<p class="ayuda">Motivo: {{ f.obj.motivo_desactivacion }}</p>{% endif %}
-      <div class="item-acciones">
-        <a class="boton suave chico" href="{% url 'ajustes:editar' cat.slug f.obj.pk %}">{% icono "pencil" 14 %} Editar</a>
-        {% if f.obj.activo %}
-        <details class="desactivar">
-          <summary class="boton peligro chico" style="display:inline-flex">{% icono "power" 14 %} Desactivar</summary>
-          <form class="motivo" method="post" action="{% url 'ajustes:desactivar' cat.slug f.obj.pk %}" style="display:flex;gap:8px">{% csrf_token %}
-            <input type="text" name="motivo" placeholder="Motivo (obligatorio)" maxlength="255" required aria-label="Motivo">
-            <button class="boton peligro chico" type="submit">Confirmar</button>
-          </form>
-        </details>
-        {% else %}
-        <form method="post" action="{% url 'ajustes:activar' cat.slug f.obj.pk %}">{% csrf_token %}<button class="boton chico" type="submit">{% icono "check" 14 %} Activar</button></form>
-        {% endif %}
-      </div>
-    </li>
-  {% empty %}
-    <li class="vacio">Todavía no hay {{ cat.titulo|lower }}. Use «Nuevo» para agregar.</li>
-  {% endfor %}
-  </ul>
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{{ cat.titulo }}</h1>
+  <a class="btn chico" href="{% url 'ajustes:nuevo' cat.slug %}">+ Nuevo</a></header>
+{% if cat.ayuda %}<p class="peq suave" style="margin-bottom:10px">{{ cat.ayuda }}</p>{% endif %}
+{% for f in filas %}
+<div class="item{% if f.obj.activo == False %} apagado{% endif %}">
+  <div class="fila centro"><div><div class="cli grande">{{ f.titulo }}</div>
+    {% for etq, v in f.celdas %}<div class="peq suave">{{ etq }}: {{ v }}</div>{% endfor %}
+    {% if f.obj.motivo_desactivacion and not f.obj.activo %}<div class="peq suave">Motivo: {{ f.obj.motivo_desactivacion }}</div>{% endif %}</div>
+    {% if f.obj.activo %}<span class="etq pagado">Activa</span>{% else %}<span class="etq inactivo">Inactiva</span>{% endif %}</div>
+  <div class="acciones-fila">
+    <a class="btn sec chico" href="{% url 'ajustes:editar' cat.slug f.obj.pk %}">Editar</a>
+    {% if f.obj.activo %}
+    <details class="motivo"><summary class="btn peligro chico">Desactivar</summary>
+      <form method="post" action="{% url 'ajustes:desactivar' cat.slug f.obj.pk %}">{% csrf_token %}
+        <input type="text" name="motivo" placeholder="Motivo de la desactivación (obligatorio)" maxlength="255" required aria-label="Motivo">
+        <button class="btn peligro chico" type="submit">Confirmar</button>
+        <p class="peq suave">No se borra: se conserva el historial y se puede reactivar.</p>
+      </form></details>
+    {% else %}
+    <form class="en-linea" method="post" action="{% url 'ajustes:activar' cat.slug f.obj.pk %}">{% csrf_token %}<button class="btn sec chico" type="submit">Reactivar</button></form>
+    {% endif %}
+  </div>
 </div>
+{% empty %}<div class="tarjeta contenido-vacio">Todavía no hay registros. Use «+ Nuevo».</div>{% endfor %}
 {% endblock %}

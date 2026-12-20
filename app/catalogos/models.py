@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
@@ -59,17 +60,27 @@ class Zona(models.Model):
 
 class Categoria(models.Model):
     nombre = models.CharField(max_length=80, unique=True)
-    prefijo = models.CharField(max_length=3, unique=True)
+    prefijo = models.CharField(max_length=3, unique=True, validators=[RegexValidator(r'^[A-Za-z]{1,3}$', 'Use de 1 a 3 letras.')])
     ultimo_numero = models.PositiveIntegerField(default=0, help_text='Contador del correlativo (lo mueve el sistema al facturar).')
     cuenta_compras = models.BooleanField('cuenta compras', default=False,
                                          help_text='Si está activo, la factura muestra «N.ª compra» del cliente.')
     activo = models.BooleanField(default=True)
+    motivo_desactivacion = models.CharField(max_length=255, blank=True)
 
     class Meta:
+        verbose_name = 'tienda'
+        verbose_name_plural = 'tiendas'
         ordering = ['nombre']
+
+    def tiene_facturas_emitidas(self):
+        return bool(self.pk) and self.facturas.filter(tipo='factura').exists()
 
     def save(self, *args, **kwargs):
         self.prefijo = (self.prefijo or '').strip().upper()
+        if self.pk:
+            previo = type(self).objects.filter(pk=self.pk).values_list('prefijo', flat=True).first()
+            if previo and previo != self.prefijo and self.tiene_facturas_emitidas():
+                raise ValidationError('El prefijo no se puede cambiar: la tienda ya tiene facturas emitidas.')
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -81,6 +92,7 @@ class EstadoPedido(models.Model):
     orden = models.PositiveSmallIntegerField(default=1)
     es_final = models.BooleanField('es final', default=False)
     activo = models.BooleanField(default=True)
+    motivo_desactivacion = models.CharField(max_length=255, blank=True)
 
     class Meta:
         verbose_name = 'estado del pedido'
@@ -92,8 +104,16 @@ class EstadoPedido(models.Model):
 
 
 class FormaPago(models.Model):
+    class Moneda(models.TextChoices):
+        USD = 'usd', 'Dólares ($)'
+        VES = 'ves', 'Bolívares (Bs)'
+        AMBAS = 'ambas', 'Ambas'
+
     nombre = models.CharField(max_length=60, unique=True)
+    moneda = models.CharField(max_length=5, choices=Moneda.choices, default=Moneda.AMBAS)
+    pide_referencia = models.BooleanField('pide número de referencia', default=False)
     activo = models.BooleanField(default=True)
+    motivo_desactivacion = models.CharField(max_length=255, blank=True)
 
     class Meta:
         verbose_name = 'forma de pago'

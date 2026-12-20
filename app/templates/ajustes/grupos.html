@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load iconos %}
+{% block titulo %}Grupos y permisos{% endblock %}
+{% block contenido %}
+<header class="barra-sup"><a class="atras" href="{% url 'ajustes:menu' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>Grupos</h1></header>
+<p class="peq suave" style="margin-bottom:10px">Georgina crea los grupos y marca qué puede hacer cada uno. Si un grupo se desactiva, sus usuarios pierden esos permisos.</p>
+{% for f in filas %}
+<a class="item{% if not f.activo %} apagado{% endif %}" href="{% url 'ajustes:grupo_editar' f.grupo.pk %}"><div class="fila centro"><div><div class="cli grande">{{ f.grupo.name }}</div>
+  <div class="peq suave">{{ f.usuarios }} usuario{{ f.usuarios|pluralize }}</div>{% if f.motivo %}<div class="peq suave">Motivo: {{ f.motivo }}</div>{% endif %}</div>
+  {% if f.activo %}<span class="etq pagado">Activo</span>{% else %}<span class="etq inactivo">Inactivo</span>{% endif %}</div></a>
+{% empty %}<div class="tarjeta contenido-vacio">Todavía no hay grupos.</div>{% endfor %}
+<div class="btns"><a class="btn bloque" href="{% url 'ajustes:grupo_nuevo' %}">{% icono "n-mas" 18 %} Nuevo grupo</a></div>
+{% endblock %}

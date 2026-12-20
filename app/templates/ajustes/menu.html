@@ -2,18 +2,9 @@
 {% load iconos %}
 {% block titulo %}Ajustes{% endblock %}
 {% block contenido %}
-<header class="encabezado"><div><h1>Ajustes</h1><p>Todo lo que usa el sistema se edita aquí.</p></div></header>
-<div class="ajustes-grid">
-{% for titulo, entradas in grupos %}
-<section class="grupo">
-  <p class="etiqueta">{{ titulo }}</p>
-  <div class="tarjeta menu-ajustes">
-    {% for texto, ico, slug in entradas %}
-    <a href="{% if slug == 'comprobante' %}{% url 'ajustes:comprobante' %}{% elif slug == 'usuarios' %}{% url 'ajustes:usuarios' %}{% else %}{% url 'ajustes:lista' slug %}{% endif %}">{% icono ico 20 %}<span>{{ texto }}</span>{% icono "chevron-right" 18 %}</a>
-    {% endfor %}
-  </div>
-</section>
-{% endfor %}
-</div>
-<form method="post" action="{% url 'cuentas:salir' %}" style="margin-top:22px">{% csrf_token %}<button class="boton suave" type="submit">{% icono "log-out" 16 %} Cerrar sesión</button></form>
+<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Ajustes</h1></header>
+<section class="grupo"><div class="tarjeta menu-lista" style="padding:4px 14px">
+  {% for texto, ico, url in entradas %}<a href="{{ url }}">{% icono ico 20 %}<span class="t">{{ texto }}</span>{% icono "chevron-right" 18 %}</a>{% endfor %}
+</div></section>
+<form method="post" action="{% url 'cuentas:salir' %}" style="margin-top:18px">{% csrf_token %}<button class="btn sec" type="submit">{% icono "log-out" 16 %} Cerrar sesión</button></form>
 {% endblock %}

@@ -1,0 +1,5 @@
+{% load iconos %}{% if cliente %}
+<input type="hidden" name="cliente" value="{{ cliente.pk }}">
+<div class="cliente-elegido"><div><div class="cli" style="font-weight:500">{{ cliente }}</div><div class="peq suave">{{ cliente.telefono }} · {{ cliente.zona.nombre }}</div></div>
+  <button type="button" class="btn-icono" aria-label="Quitar cliente" hx-post="{% url 'facturas:elegir_cliente' %}" hx-vals='{"cliente": ""}' hx-target="#cliente-elegido" hx-swap="innerHTML">{% icono "x" 18 %}</button></div>
+{% else %}<input type="hidden" name="cliente" value=""><p class="ayuda peq suave" style="margin-top:6px">Busque y elija un cliente.</p>{% endif %}

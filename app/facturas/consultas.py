@@ -1,0 +1,131 @@
+"""Consultas de lectura: Por cobrar, lista agrupada por mes y resumen del cliente. Una sola fuente para todos los totales."""
+import re
+from decimal import Decimal
+
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+
+from catalogos.models import Categoria, EstadoPedido
+from tasas.servicios import SinTasaError, tasa_vigente
+
+from .models import Factura
+from .servicios import cuantizar, total_en_bs
+
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+
+def tasa_hoy():
+    """La tasa vigente (fuente activa) o None si todavía no hay."""
+    try:
+        return tasa_vigente()
+    except SinTasaError:
+        return None
+
+
+def emitidas_vigentes():
+    return Factura.objects.filter(tipo=Factura.Tipo.FACTURA, anulada=False)
+
+
+def por_cobrar(cliente=None, tasa=None):
+    """Suma de saldos de facturas emitidas no anuladas, en $ y en Bs a la tasa de hoy, y cuántas tienen saldo."""
+    qs = emitidas_vigentes().filter(saldo__gt=0)
+    if cliente is not None:
+        qs = qs.filter(cliente=cliente)
+    agg = qs.aggregate(total=Sum('saldo'), n=Count('id'))
+    total = cuantizar(agg['total'] or Decimal('0'))
+    tasa = tasa if tasa is not None else tasa_hoy()
+    return {'total': total, 'bs': total_en_bs(total, tasa.valor) if tasa else None, 'n': agg['n'] or 0, 'tasa': tasa}
+
+
+def bs_de(factura, tasa):
+    """Total en Bs de una factura: el guardado al emitir; el de un borrador, a la tasa de hoy."""
+    if factura.es_emitida and factura.total_bs is not None:
+        return factura.total_bs
+    return total_en_bs(factura.total, tasa.valor) if tasa else None
+
+
+def anotar(facturas, tasa):
+    for f in facturas:
+        f.bs = bs_de(f, tasa)
+        f.saldo_bs = total_en_bs(f.saldo, tasa.valor) if tasa else None
+    return facturas
+
+
+def nombre_mes(fecha):
+    fecha = timezone.localtime(fecha)
+    base = MESES[fecha.month - 1].capitalize()
+    return base if fecha.year == timezone.localdate().year else f'{base} {fecha.year}'
+
+
+def agrupar_por_mes(facturas):
+    """[(etiqueta del mes, [facturas])] en el orden recibido."""
+    grupos, actual = [], None
+    for f in facturas:
+        clave = (timezone.localtime(f.fecha).year, timezone.localtime(f.fecha).month)
+        if actual != clave:
+            grupos.append((nombre_mes(f.fecha), []))
+            actual = clave
+        grupos[-1][1].append(f)
+    return grupos
+
+
+def meses_disponibles():
+    """[(valor 'YYYY-MM', etiqueta)] de los meses con facturas."""
+    vistos = []
+    for fecha in Factura.objects.annotate(f=Coalesce('emitida_en', 'creada_en')).order_by('-f').values_list('f', flat=True):
+        fecha = timezone.localtime(fecha)
+        clave = f'{fecha.year}-{fecha.month:02d}'
+        if clave not in [v for v, _ in vistos]:
+            vistos.append((clave, f'{MESES[fecha.month - 1].capitalize()} {fecha.year}'))
+    return vistos
+
+
+def filtrar(params, base=None):
+    """Aplica q, tienda, pedido, pago y mes. Devuelve (queryset, filtros normalizados)."""
+    qs = (base if base is not None else Factura.objects.all()).select_related('cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido')
+    qs = qs.exclude(tipo=Factura.Tipo.BORRADOR, anulada=True)  # los borradores descartados no se listan
+    f = {'q': (params.get('q') or '').strip(), 'tienda': params.get('tienda') or '', 'pedido': params.get('pedido') or '',
+         'pago': params.get('pago') or '', 'mes': params.get('mes') or ''}
+    for termino in f['q'].split():
+        digitos = re.sub(r'\D', '', termino) if re.fullmatch(r'[\d+\-]+', termino) else ''  # «T01» es un código, no un teléfono
+        cond = (Q(cliente__nombre__icontains=termino) | Q(cliente__apellido__icontains=termino) | Q(codigo__icontains=termino))
+        if digitos:
+            cond |= Q(cliente__numero__contains=digitos)
+            cond |= Q(cliente__prefijo_telefono__codigo__contains=digitos)
+        qs = qs.filter(cond)
+    if f['tienda'] == 'borradores':
+        qs = qs.filter(tipo=Factura.Tipo.BORRADOR)
+    elif f['tienda'].isdigit():
+        qs = qs.filter(categoria_id=int(f['tienda']))
+    else:
+        f['tienda'] = ''
+    if f['pedido'].isdigit():
+        qs = qs.filter(tipo=Factura.Tipo.FACTURA, estado_pedido_id=int(f['pedido']))
+    else:
+        f['pedido'] = ''
+    if f['pago'] in Factura.EstadoPago.values:
+        qs = qs.filter(tipo=Factura.Tipo.FACTURA, estado_pago=f['pago'])
+    else:
+        f['pago'] = ''
+    m = re.fullmatch(r'(\d{4})-(\d{2})', f['mes'])
+    qs = qs.annotate(fecha_orden=Coalesce('emitida_en', 'creada_en'))
+    if m and 1 <= int(m.group(2)) <= 12:
+        qs = qs.filter(fecha_orden__year=int(m.group(1)), fecha_orden__month=int(m.group(2)))
+    else:
+        f['mes'] = ''
+    return qs.order_by('-fecha_orden', '-id'), f
+
+
+def opciones_filtros():
+    return {'tiendas': Categoria.objects.filter(activo=True).order_by('nombre'),
+            'estados': EstadoPedido.objects.filter(activo=True).order_by('orden', 'id'),
+            'pagos': Factura.EstadoPago.choices, 'meses': meses_disponibles()}
+
+
+def resumen_cliente(cliente, tasa=None):
+    """Compras totales, por tienda y lo que debe (mismos números que Por cobrar)."""
+    emitidas = emitidas_vigentes().filter(cliente=cliente)
+    por_tienda = {r['categoria_id']: r['n'] for r in emitidas.values('categoria_id').annotate(n=Count('id'))}
+    tiendas = [(c, por_tienda.get(c.pk, 0)) for c in Categoria.objects.order_by('nombre') if c.activo or por_tienda.get(c.pk)]
+    return {'compras': emitidas.count(), 'por_tienda': tiendas, 'debe': por_cobrar(cliente=cliente, tasa=tasa)}
