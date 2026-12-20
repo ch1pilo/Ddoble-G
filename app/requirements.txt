@@ -6,6 +6,7 @@ django-environ==0.14.0
 gunicorn==27.0.1
 idna==3.20
 mysqlclient==2.3.2
+pillow==13.0.0
 requests==2.34.2
 sqlparse==0.6.1
 tzdata==2026.6
