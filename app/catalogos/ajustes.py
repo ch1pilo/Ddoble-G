@@ -11,9 +11,9 @@ class Catalogo:
     def fila(self, obj):
         celdas = []
         for nombre, _ in self.columnas:
-            campo = obj._meta.get_field(nombre)
+            campo = obj._meta.get_field(nombre) if nombre in {f.name for f in obj._meta.get_fields()} else None
             valor = getattr(obj, nombre)
-            if campo.choices:
+            if campo is not None and campo.choices:
                 valor = getattr(obj, f'get_{nombre}_display')()
             elif isinstance(valor, bool):
                 valor = 'Sí' if valor else 'No'
@@ -24,8 +24,8 @@ class Catalogo:
 CATALOGOS = {c.slug: c for c in [
     Catalogo('tiendas', Categoria, 'Tiendas', 'tienda',
              forms.TiendaForm,
-             [('nombre', 'Nombre'), ('prefijo', 'Prefijo'), ('ultimo_numero', 'Último n.º'), ('cuenta_compras', 'Cuenta compras para descuento')],
-             'De dónde vienen los pedidos. El prefijo numera las facturas de cada tienda; el «último n.º» lo mueve el sistema.'),
+             [('nombre', 'Nombre'), ('prefijo', 'Prefijo'), ('numeracion_del_anio', 'Facturas del año'), ('cuenta_compras', 'Cuenta compras para descuento')],
+             'De dónde vienen los pedidos. El prefijo numera las facturas de cada tienda; el número se reinicia en 01 cada 1 de enero; lo mueve el sistema.'),
     Catalogo('escalas', EscalaDescuento, 'Escala de descuento', 'escala', forms.EscalaForm,
              [('categoria', 'Categoría'), ('desde_compra', 'Desde la compra'), ('porcentaje', '%')],
              'El sistema avisará «este cliente ya tiene N compras, le corresponde X %». La define la clienta.'),

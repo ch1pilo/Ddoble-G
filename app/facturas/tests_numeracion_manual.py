@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError
-from catalogos.models import Categoria, Configuracion, FormaPago
+from catalogos.models import Categoria, Configuracion, ContadorFactura, FormaPago
 from tasas.models import TasaCambio
 
 from . import consultas, servicios
@@ -51,8 +51,7 @@ class ConvertirManualTests(ManualBase):
         self.assertEqual((f.tipo, f.numeracion, f.codigo, f.numero), ('factura', 'manual', 'S-0815', None))
         self.assertEqual(f.fecha_factura, self.vieja)
         self.assertEqual(f.fecha, self.vieja)
-        self.shein.refresh_from_db()
-        self.assertEqual(self.shein.ultimo_numero, 0)
+        self.assertFalse(ContadorFactura.objects.filter(categoria=self.shein).exists())
         self.assertIsNotNone(f.estado_pedido)
         self.assertEqual(f.estado_pago, 'pendiente')
 
@@ -112,8 +111,7 @@ class ConvertirManualTests(ManualBase):
         f = self.emitida()
         self.assertEqual((f.numeracion, f.numero, f.codigo, f.fecha_factura), ('automatica', 1, 'S01', hoy()))
         self.assertEqual(self.emitida().codigo, 'S02')
-        self.shein.refresh_from_db()
-        self.assertEqual(self.shein.ultimo_numero, 2)
+        self.assertEqual(ContadorFactura.objects.get(categoria=self.shein, anio=hoy().year).ultimo_numero, 2)
 
     def test_automatica_ignora_datos_manuales(self):
         poner_corte(hoy())

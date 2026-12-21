@@ -15,7 +15,7 @@
       <div class="tienda" style="margin-top:8px"><b>{{ tienda.nombre }}</b>{% if tienda.direccion %}<br>{{ tienda.direccion }}{% endif %}{% if tienda.telefono %}<br>{{ tienda.telefono }}{% endif %}{% if tienda.rif %}<br>RIF {{ tienda.rif }}{% endif %}</div>
     </div>
     <div class="num-fact">{% if es_cotizacion %}<span class="suave peq">Documento</span><b style="font-size:22px">COTIZACIÓN</b><span class="peq suave">Sin número · {% now "d/m/Y" %}</span>
-      {% else %}<span class="suave peq">Factura N.º</span><b>{{ f.codigo }}</b><span class="peq suave">{{ f.fecha|date:"d/m/Y" }}</span>{% endif %}</div>
+      {% else %}<span class="suave peq">Factura N.º</span><b>{{ f.codigo_con_anio }}</b><span class="peq suave">{{ f.fecha|date:"d/m/Y" }}</span>{% endif %}</div>
   </div>
   <div class="peq"><span class="suave">Cliente</span><br><b>{{ f.cliente }}</b> · {{ f.cliente.telefono }}</div>
   <table class="tabla-h"><thead><tr><th>Artículo</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Subtotal</th></tr></thead><tbody>

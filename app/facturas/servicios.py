@@ -5,13 +5,13 @@ Todo es Decimal (nunca float): montos en $ con 2 decimales, tasa con 4. Cada cam
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError, instantanea, registrar
-from catalogos.models import Categoria, EscalaDescuento, EstadoPedido, FormaPago
+from catalogos.models import Categoria, ContadorFactura, EscalaDescuento, EstadoPedido, FormaPago
 from catalogos.tienda import fecha_corte_numeracion
 from tasas.servicios import tasa_para_fecha, tasa_vigente, valor_escrito
 
@@ -262,6 +262,22 @@ def _modo_de_numeracion(manual):
     return True, dada
 
 
+def _tomar_numero(categoria, anio):
+    """Siguiente número automático de la tienda en ese año (se reinicia cada 1 de enero). Las manuales no pasan por aquí.
+
+    Bloquea la fila (tienda, año) hasta el final de la transacción: dos conversiones simultáneas no toman el mismo número.
+    """
+    try:
+        with transaction.atomic():  # si otra transacción creó la fila a la vez, el índice único lo rechaza y se reintenta
+            ContadorFactura.objects.get_or_create(categoria=categoria, anio=anio)
+    except IntegrityError:
+        pass
+    contador = ContadorFactura.objects.select_for_update().get(categoria=categoria, anio=anio)
+    contador.ultimo_numero += 1
+    contador.save(update_fields=['ultimo_numero'])
+    return contador.ultimo_numero
+
+
 def convertir(usuario, factura, manual=None):
     """Borrador -> factura. Número consecutivo por tienda, código, foto de la compra N.º y de la tasa; todo en una transacción.
 
@@ -296,8 +312,8 @@ def convertir(usuario, factura, manual=None):
         if es_manual:
             factura.numeracion, factura.numero, factura.codigo = Factura.Numeracion.MANUAL, None, codigo
         else:
-            numero = categoria.ultimo_numero + 1
-            factura.numeracion, factura.numero = Factura.Numeracion.AUTOMATICA, numero
+            numero = _tomar_numero(categoria, fecha.year)
+            factura.numeracion, factura.numero, factura.anio = Factura.Numeracion.AUTOMATICA, numero, fecha.year
             factura.codigo = f'{categoria.prefijo}{numero:02d}'
         factura.fecha_factura = fecha
         factura.numero_compra = compras_del_cliente(factura.cliente, categoria) + 1 if categoria.cuenta_compras else None
@@ -308,8 +324,6 @@ def convertir(usuario, factura, manual=None):
         factura.emitida_en = timezone.now()
         recalcular_pago(factura, guardar=False)
         factura.save()
-        if not es_manual:  # las manuales no mueven el contador: la primera automática de cada tienda sale 01
-            Categoria.objects.filter(pk=categoria.pk).update(ultimo_numero=numero)
         _registrar_estado_inicial(usuario, factura, estado)
         nota = f'Numeración manual: {factura.codigo}, fecha {fecha.isoformat()}, tasa {tasa_valor}' if es_manual else ''
         registrar(usuario, Bitacora.Accion.EMITIR, factura, antes, foto(factura), nota)

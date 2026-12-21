@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Pais(models.Model):
@@ -61,7 +62,6 @@ class Zona(models.Model):
 class Categoria(models.Model):
     nombre = models.CharField(max_length=80, unique=True)
     prefijo = models.CharField(max_length=3, unique=True, validators=[RegexValidator(r'^[A-Za-z]{1,3}$', 'Use de 1 a 3 letras.')])
-    ultimo_numero = models.PositiveIntegerField(default=0, help_text='Contador del correlativo (lo mueve el sistema al facturar).')
     cuenta_compras = models.BooleanField('cuenta compras', default=False,
                                          help_text='Si está activo, la factura muestra «N.ª compra» del cliente.')
     activo = models.BooleanField(default=True)
@@ -83,8 +83,39 @@ class Categoria(models.Model):
                 raise ValidationError('El prefijo no se puede cambiar: la tienda ya tiene facturas emitidas.')
         super().save(*args, **kwargs)
 
+    def ultimo_del_anio(self, anio):
+        """Último número automático usado en la tienda ese año (0 si todavía no hay)."""
+        return self.contadores.filter(anio=anio).values_list('ultimo_numero', flat=True).first() or 0
+
+    def proximo_codigo(self, anio):
+        return f'{self.prefijo}{self.ultimo_del_anio(anio) + 1:02d}'
+
+    @property
+    def numeracion_del_anio(self):
+        """Texto de la pantalla Tiendas: última y próxima factura del AÑO EN CURSO (cada 1 de enero se reinicia)."""
+        anio = timezone.localdate().year
+        ultimo = self.ultimo_del_anio(anio)
+        if not ultimo:
+            return f'Aún no hay facturas en {anio} · próxima {self.proximo_codigo(anio)}'
+        return f'Última de {anio}: {self.prefijo}{ultimo:02d} · próxima {self.proximo_codigo(anio)}'
+
     def __str__(self):
         return f'{self.nombre} ({self.prefijo})'
+
+
+class ContadorFactura(models.Model):
+    """Último número automático usado por tienda y año. Lo mueve el sistema al convertir (con la fila bloqueada); nunca se edita."""
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name='contadores')
+    anio = models.PositiveSmallIntegerField()
+    ultimo_numero = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = 'contador de facturas'
+        verbose_name_plural = 'contadores de facturas'
+        constraints = [models.UniqueConstraint(fields=['categoria', 'anio'], name='contador_unico_por_tienda_y_anio')]
+
+    def __str__(self):
+        return f'{self.categoria.prefijo} {self.anio}: {self.ultimo_numero}'
 
 
 class EstadoPedido(models.Model):

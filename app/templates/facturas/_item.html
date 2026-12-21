@@ -1,6 +1,6 @@
 {% load formato %}
 <a class="item{% if f.anulada %} apagado{% endif %}" href="{% url 'facturas:detalle' f.pk %}">
-  <div class="fila"><div><div class="cod{% if f.es_borrador %} borrador{% endif %}">{% if f.es_borrador %}Borrador · {{ f.categoria.nombre }}{% else %}{{ f.codigo }}{% endif %}</div>
+  <div class="fila"><div><div class="cod{% if f.es_borrador %} borrador{% endif %}">{% if f.es_borrador %}Borrador · {{ f.categoria.nombre }}{% else %}{{ f.codigo_lista }}{% endif %}</div>
     {% if not ocultar_cliente %}<div class="cli">{{ f.cliente }}</div>{% else %}<div class="cli suave peq">{{ f.categoria.nombre }}</div>{% endif %}</div>
     <span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
   <div class="meta"><span>{{ f.fecha|date:"d/m" }} · {% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% endif %}</span>

@@ -5,7 +5,7 @@
 <div class="solo-escritorio tarjeta" style="padding:6px"><div class="tabla-envoltura"><table class="tabla">
   <thead><tr><th>Código</th><th>Cliente</th><th>Tienda</th><th>Fecha</th><th>Pedido</th><th>Pago</th><th class="num">Total $</th><th class="num">Total Bs</th><th class="num">Saldo</th></tr></thead>
   <tbody>{% for f in facturas %}<tr>
-    <td>{% if f.es_borrador %}<a class="suave" style="font-style:italic" href="{% url 'facturas:detalle' f.pk %}">Borrador</a>{% else %}<a class="cod" href="{% url 'facturas:detalle' f.pk %}">{{ f.codigo }}</a>{% endif %}</td>
+    <td>{% if f.es_borrador %}<a class="suave" style="font-style:italic" href="{% url 'facturas:detalle' f.pk %}">Borrador</a>{% else %}<a class="cod" href="{% url 'facturas:detalle' f.pk %}">{{ f.codigo_lista }}</a>{% endif %}</td>
     <td>{{ f.cliente }}</td><td>{{ f.categoria.nombre }}</td><td>{{ f.fecha|date:"d/m" }}</td>
     <td>{% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% endif %}</td>
     <td>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</td>

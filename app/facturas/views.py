@@ -87,7 +87,7 @@ def _dinamico(raw, cliente, categoria, factura=None):
     return {'previa': previa, 'tasa': tasa, 'total_bs': servicios.total_en_bs(previa['total'], tasa.valor) if tasa else None,
             'subtotal_bs': servicios.total_en_bs(previa['subtotal'], tasa.valor) if tasa else None,
             'aviso': servicios.aviso_descuento(cliente, categoria),
-            'proximo': f'{categoria.prefijo}{categoria.ultimo_numero + 1:02d}' if categoria and servicios.hoy() >= fecha_corte_numeracion() else '',
+            'proximo': categoria.proximo_codigo(servicios.hoy().year) if categoria and servicios.hoy() >= fecha_corte_numeracion() else '',
             'lineas': list(zip(raw['lineas'], previa['subtotales']))}
 
 
