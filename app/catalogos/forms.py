@@ -58,6 +58,10 @@ class ComprobanteForm(forms.Form):
     nota_pie = forms.CharField(label='Nota al pie del comprobante', max_length=200, required=False,
                                widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej.: Gracias por tu compra'}))
 
+    texto_saldo = forms.CharField(label='Frase del monto restante', max_length=120, required=False,
+                                  help_text='Sale en el comprobante y en el mensaje de WhatsApp cuando la factura tiene saldo, seguida del monto.',
+                                  widget=forms.TextInput(attrs={'placeholder': 'Monto restante para cuando llegue tu pedido'}))
+
     numeracion_automatica_desde = forms.DateField(
         label='La numeración automática empieza el', required=False,
         widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),

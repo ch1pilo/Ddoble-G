@@ -92,7 +92,7 @@ def activar(request, slug, pk):
 def comprobante(request):
     t = datos_tienda()
     inicial = {'nombre_tienda': t['nombre'], 'telefono_tienda': t['telefono'], 'rif_tienda': t['rif'],
-               'direccion_tienda': t['direccion'], 'nota_pie': t['nota'],
+               'direccion_tienda': t['direccion'], 'nota_pie': t['nota'], 'texto_saldo': t['texto_saldo'],
                'numeracion_automatica_desde': fecha_corte_numeracion()}
     form = ComprobanteForm(request.POST or None, request.FILES or None, initial=inicial)
     if request.method == 'POST' and form.is_valid():

@@ -3,6 +3,7 @@ import re
 import unicodedata
 
 from catalogos.tienda import datos_tienda
+from nucleo.templatetags.formato import dolar
 
 from . import consultas, servicios
 
@@ -28,8 +29,13 @@ def datos(factura):
         texto = (f'Hola {cliente.nombre}, te comparto el comprobante de tu factura {factura.codigo} de {tienda["nombre"]}.')
     else:
         texto = f'Hola {cliente.nombre}, te comparto la cotización de {tienda["nombre"]}.'
+    restante = ''
+    if factura.es_emitida and factura.saldo > 0 and tienda['texto_saldo'].strip():
+        restante = f'{tienda["texto_saldo"].strip()}: {dolar(factura.saldo)}'
+        texto = f'{texto}\n{restante}'
     return {'tienda': tienda, 'f': factura, 'items': factura.items.all(), 'abonos': abonos, 'tasa': tasa,
-            'es_cotizacion': factura.es_borrador, 'archivo': nombre_archivo(factura), 'whatsapp': cliente.whatsapp, 'texto': texto}
+            'es_cotizacion': factura.es_borrador, 'archivo': nombre_archivo(factura), 'whatsapp': cliente.whatsapp, 'texto': texto,
+            'restante': restante}
 
 
 def comprobante_disponible(factura):

@@ -32,7 +32,8 @@
   <div class="resumen" style="border-top:1px solid var(--linea);margin-top:14px;padding-top:12px"><span class="etiqueta" style="margin:0">Abonos</span>
     {% for a in abonos %}<div class="r peq"><span>{{ a.fecha|date:"d/m" }} · {{ a.forma_pago.nombre }}{% if a.moneda == 'VES' %} ({{ a.monto_moneda|bolivar }}){% endif %}{% if a.referencia %} · Ref. {{ a.referencia }}{% endif %}</span><b>{{ a.monto_usd|dolar }}</b></div>
     {% empty %}<div class="r peq"><span class="suave">Sin abonos todavía</span></div>{% endfor %}
-    <div class="r total vino"><span>Saldo</span><b>{{ f.saldo|dolar }}</b></div></div>
+    <div class="r total vino"><span>Saldo</span><b>{{ f.saldo|dolar }}</b></div>
+    {% if restante %}<p class="peq vino" style="margin:6px 0 0;text-align:right"><b>{{ restante }}</b></p>{% endif %}</div>
   {% endif %}
   {% if tienda.nota %}<p class="nota" style="margin-top:14px">{{ tienda.nota }}</p>{% endif %}
 </div>
