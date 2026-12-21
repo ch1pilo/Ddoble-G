@@ -1,0 +1,1 @@
+{% if logo_tienda_url %}<img class="logo-marca" src="{{ logo_tienda_url }}" alt="{{ nombre_tienda }}">{% else %}<div class="marca">{% include "_logo.html" with tam=tam|default:30 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}

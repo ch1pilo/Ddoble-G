@@ -17,7 +17,7 @@
     <div class="lista-art">{% for i in items %}<div class="a"><div>{{ i.descripcion }}<small>{{ i.cantidad }} × {{ i.precio_unitario|dolar }}</small></div><span class="monto"><b>{{ i.subtotal|dolar }}</b></span></div>{% endfor %}</div>
     <div class="resumen" style="margin-top:10px">
       <div class="r"><span>Subtotal</span><b>{{ f.subtotal|dolar }}</b></div>
-      <div class="r"><span>Descuento{% if f.descuento_tipo == 'porcentaje' and f.descuento_valor %} ({{ f.descuento_valor|pct }} %){% endif %}</span><b>−{{ f.descuento_monto|dolar }}</b></div>
+      <div class="r"><span>Descuento{% if f.descuento_tipo == 'porcentaje' and f.descuento_valor %} ({{ f.descuento_valor|pct }} %){% endif %}</span><b>{% if f.descuento_monto %}−{% endif %}{{ f.descuento_monto|dolar }}</b></div>
       <div class="r"><span>Envío</span><b>{{ f.envio|dolar }}</b></div>
       <div class="r total"><span>Total</span><span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
       {% if f.es_emitida %}<div class="tasa">Tasa guardada al facturar: {{ f.tasa_valor|tasa }} · {{ f.fecha_factura|date:"d/m/Y" }}</div>
