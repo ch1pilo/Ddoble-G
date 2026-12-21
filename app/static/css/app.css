@@ -105,7 +105,7 @@ a.item:hover { outline: 1px solid var(--azul); }
   #filtros.oculto { display: block !important; }
   .busca .btn-icono { display: none; }
   #filtros .fila-filtros { grid-template-columns: repeat(3, 1fr); }
-  #filtros { max-width: none; }
+  #filtros .fila-filtros.c2 { grid-template-columns: repeat(2, 1fr); }
 }
 .acciones-fila { align-items: flex-start; }
 .acciones-fila details.motivo { margin-top: 0; }
