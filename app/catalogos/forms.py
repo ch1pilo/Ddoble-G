@@ -58,6 +58,11 @@ class ComprobanteForm(forms.Form):
     nota_pie = forms.CharField(label='Nota al pie del comprobante', max_length=200, required=False,
                                widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej.: Gracias por tu compra'}))
 
+    numeracion_automatica_desde = forms.DateField(
+        label='La numeración automática empieza el', required=False,
+        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        help_text='Las facturas con fecha anterior se registran con el número que escribe Georgina; desde esta fecha el sistema numera solo (S01, S02…).')
+
     LOGO_MAXIMO = 2 * 1024 * 1024
 
     def clean_telefono_tienda(self):

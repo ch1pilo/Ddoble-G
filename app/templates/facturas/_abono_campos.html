@@ -14,6 +14,17 @@
   <div class="campo"><label for="ref">Referencia{% if forma.pide_referencia %} *{% else %} (opcional){% endif %}</label>
     <input id="ref" name="referencia" value="{{ raw.referencia }}" maxlength="60" autocomplete="off"{% if forma.pide_referencia %} required{% endif %}>
     {% if forma.pide_referencia %}<span class="ayuda">Obligatoria para esta forma de pago</span>{% endif %}</div>
+  {% if f.es_manual %}
+  <div class="campo"><label for="fe">Fecha del abono</label>
+    <input id="fe" name="fecha" type="date" value="{{ raw.fecha_txt }}" min="{{ f.fecha_factura|date:'Y-m-d' }}" max="{{ hoy|date:'Y-m-d' }}"
+           hx-post="{% url 'facturas:abono_campos' f.pk %}" hx-trigger="change" hx-include="#form-abono" hx-vals='{"tasa_reset": "1"}' hx-target="#abono-campos" hx-swap="outerHTML">
+    <span class="ayuda">La fecha original del pago (no antes de la factura ni futura).</span></div>
+  {% if raw.moneda == 'VES' %}<div class="campo"><label for="tasa">Tasa BCV de ese día</label>
+    <input id="tasa" name="tasa" value="{{ raw.tasa_txt }}" inputmode="decimal" autocomplete="off" placeholder="Ej.: 36,5000"
+           hx-post="{% url 'facturas:abono_vista' f.pk %}" hx-trigger="input changed delay:250ms" hx-include="#form-abono" hx-target="#abono-previa" hx-swap="innerHTML">
+    <span class="ayuda">Se propone la tasa registrada hasta esa fecha; si no hay, escríbela.</span></div>{% endif %}
+  {% else %}
   <div class="campo"><label for="fe">Fecha</label><input id="fe" value="{% now 'd/m/Y' %}" readonly><span class="ayuda">Se usa la tasa del día del abono.</span></div>
+  {% endif %}
   {% if oob %}<div id="abono-previa" hx-swap-oob="innerHTML">{% include "facturas/_abono_previa.html" %}</div>{% endif %}
 </div>

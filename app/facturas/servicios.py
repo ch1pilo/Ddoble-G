@@ -12,7 +12,8 @@ from django.utils import timezone
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError, instantanea, registrar
 from catalogos.models import Categoria, EscalaDescuento, EstadoPedido, FormaPago
-from tasas.servicios import tasa_vigente
+from catalogos.tienda import fecha_corte_numeracion
+from tasas.servicios import tasa_para_fecha, tasa_vigente, valor_escrito
 
 from .models import Abono, Factura, HistorialEstado, ItemFactura
 
@@ -22,6 +23,10 @@ MAXIMO = Decimal('9999999999.99')
 
 def cuantizar(valor):
     return Decimal(valor).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def hoy():
+    return timezone.localdate()
 
 
 def exigir(usuario, permiso):
@@ -212,8 +217,57 @@ def editar(usuario, factura, datos):
     return factura
 
 
-def convertir(usuario, factura):
-    """Borrador -> factura. Número consecutivo por tienda, código, foto de la compra N.º y de la tasa; todo en una transacción."""
+def resolver_tasa(fecha, texto=None):
+    """(TasaCambio|None, valor) de una fecha pasada: la escrita a mano si la hay; si no, la registrada más reciente hasta ese día.
+
+    Nunca crea filas de TasaCambio (afectarían la tasa vigente). Si no hay ninguna, pide la «Tasa BCV de ese día».
+    """
+    propuesta = tasa_para_fecha(fecha)
+    texto = '' if texto is None else str(texto).strip()
+    if texto:
+        valor = valor_escrito(texto)
+        return (propuesta if propuesta is not None and propuesta.valor == valor else None), valor
+    if propuesta is not None:
+        return propuesta, propuesta.valor
+    raise ReglaNegocioError(f'No hay una tasa registrada hasta el {fecha:%d/%m/%Y}: escriba la «Tasa BCV de ese día».')
+
+
+CODIGO_MANUAL_MAXIMO = 30
+
+
+def _codigo_manual(categoria, texto):
+    """Texto libre de la dueña, recortado. No se repite en la tienda entre las manuales (anuladas incluidas)."""
+    codigo = (texto or '').strip()
+    if not codigo:
+        raise ReglaNegocioError('Escriba el número de factura tal cual aparece en su control.')
+    if len(codigo) > CODIGO_MANUAL_MAXIMO:
+        raise ReglaNegocioError(f'El número de factura es demasiado largo (máximo {CODIGO_MANUAL_MAXIMO} caracteres).')
+    if Factura.objects.filter(categoria=categoria, numeracion=Factura.Numeracion.MANUAL, codigo__iexact=codigo).exists():
+        raise ReglaNegocioError(f'Ya existe en {categoria.nombre} una factura con el número «{codigo}» (aunque esté anulada, un número no se reutiliza).')
+    return codigo
+
+
+def _modo_de_numeracion(manual):
+    """(es_manual, fecha) según la fecha de la factura y la fecha de corte. Lo decide el servidor, no el usuario."""
+    corte, hoy_ = fecha_corte_numeracion(), hoy()
+    dada = (manual or {}).get('fecha')
+    if dada is None:
+        if hoy_ < corte:
+            raise ReglaNegocioError(f'Hasta el {corte:%d/%m/%Y} el número se escribe a mano: escriba también la fecha de la factura.')
+        return False, hoy_
+    if dada > hoy_:
+        raise ReglaNegocioError('La fecha de la factura no puede ser futura.')
+    if dada >= corte:
+        raise ReglaNegocioError(f'La fecha debe ser anterior al {corte:%d/%m/%Y}: desde ese día el sistema numera solo.')
+    return True, dada
+
+
+def convertir(usuario, factura, manual=None):
+    """Borrador -> factura. Número consecutivo por tienda, código, foto de la compra N.º y de la tasa; todo en una transacción.
+
+    `manual` = {'codigo', 'fecha', 'tasa'}: se usa si la fecha de la factura es anterior a la fecha de corte (numeración manual:
+    código libre, fecha original y tasa de ese día; no mueve el contador). Desde el corte numera solo y lo ignora.
+    """
     exigir(usuario, 'facturas.convertir_factura')
     with transaction.atomic():
         factura = Factura.objects.select_for_update().get(pk=factura.pk)
@@ -228,25 +282,37 @@ def convertir(usuario, factura):
             raise ReglaNegocioError('El cliente está desactivado.')
         if not factura.items.exists():
             raise ReglaNegocioError('Agregue al menos un artículo.')
-        tasa = tasa_vigente()  # lanza SinTasaError (ReglaNegocioError) si no hay tasa
+        es_manual, fecha = _modo_de_numeracion(manual)
+        if es_manual:
+            codigo = _codigo_manual(categoria, manual.get('codigo'))
+            tasa, tasa_valor = resolver_tasa(fecha, manual.get('tasa'))
+        else:
+            tasa = tasa_vigente()  # lanza SinTasaError (ReglaNegocioError) si no hay tasa
+            tasa_valor = tasa.valor
         estado = EstadoPedido.objects.filter(activo=True).order_by('orden', 'id').first()
         if estado is None:
             raise ReglaNegocioError('No hay ningún estado del pedido activo. Cree uno en Ajustes.')
         antes = foto(factura)
-        numero = categoria.ultimo_numero + 1
-        factura.numero = numero
-        factura.codigo = f'{categoria.prefijo}{numero:02d}'
+        if es_manual:
+            factura.numeracion, factura.numero, factura.codigo = Factura.Numeracion.MANUAL, None, codigo
+        else:
+            numero = categoria.ultimo_numero + 1
+            factura.numeracion, factura.numero = Factura.Numeracion.AUTOMATICA, numero
+            factura.codigo = f'{categoria.prefijo}{numero:02d}'
+        factura.fecha_factura = fecha
         factura.numero_compra = compras_del_cliente(factura.cliente, categoria) + 1 if categoria.cuenta_compras else None
         factura.tipo = Factura.Tipo.FACTURA
-        factura.tasa, factura.tasa_valor = tasa, tasa.valor
-        factura.total_bs = total_en_bs(factura.total, tasa.valor)
+        factura.tasa, factura.tasa_valor = tasa, tasa_valor
+        factura.total_bs = total_en_bs(factura.total, tasa_valor)
         factura.estado_pedido = estado
         factura.emitida_en = timezone.now()
         recalcular_pago(factura, guardar=False)
         factura.save()
-        Categoria.objects.filter(pk=categoria.pk).update(ultimo_numero=numero)
+        if not es_manual:  # las manuales no mueven el contador: la primera automática de cada tienda sale 01
+            Categoria.objects.filter(pk=categoria.pk).update(ultimo_numero=numero)
         _registrar_estado_inicial(usuario, factura, estado)
-        registrar(usuario, Bitacora.Accion.EMITIR, factura, antes, foto(factura))
+        nota = f'Numeración manual: {factura.codigo}, fecha {fecha.isoformat()}, tasa {tasa_valor}' if es_manual else ''
+        registrar(usuario, Bitacora.Accion.EMITIR, factura, antes, foto(factura), nota)
     return factura
 
 
@@ -318,6 +384,26 @@ def equivalente_usd(moneda, monto):
     return cuantizar(Decimal(monto) / tasa.valor), tasa
 
 
+def equivalente_abono(factura, moneda, monto, fecha=None, tasa_texto=None):
+    """(monto_usd, tasa|None, tasa_valor|None, fecha) de un abono.
+
+    Factura automática: fecha de hoy y tasa vigente (como siempre). Factura manual: la fecha original del abono
+    (por defecto hoy; no futura ni anterior a la factura) y, si es en Bs, la tasa de ese día (propuesta o escrita).
+    """
+    if not factura.es_manual:
+        monto_usd, tasa = equivalente_usd(moneda, monto)
+        return monto_usd, tasa, (tasa.valor if tasa else None), hoy()
+    fecha = fecha or hoy()
+    if fecha > hoy():
+        raise ReglaNegocioError('La fecha del abono no puede ser futura.')
+    if factura.fecha_factura and fecha < factura.fecha_factura:
+        raise ReglaNegocioError(f'La fecha del abono no puede ser anterior a la de la factura ({factura.fecha_factura:%d/%m/%Y}).')
+    if moneda == Abono.Moneda.USD:
+        return cuantizar(monto), None, None, fecha
+    tasa, valor = resolver_tasa(fecha, tasa_texto)
+    return cuantizar(Decimal(monto) / valor), tasa, valor, fecha
+
+
 def _validar_monto(moneda, monto):
     if moneda not in Abono.Moneda.values:
         raise ReglaNegocioError('Elija la moneda del abono.')
@@ -355,7 +441,7 @@ def registrar_abono(usuario, factura, datos):
             raise ReglaNegocioError(f'Escriba el número de referencia: «{forma.nombre}» lo exige.')
         if len(referencia) > 60:
             raise ReglaNegocioError('La referencia es demasiado larga (máximo 60 caracteres).')
-        monto_usd, tasa = equivalente_usd(moneda, monto)  # lanza SinTasaError (ReglaNegocioError) si falta la tasa
+        monto_usd, tasa, tasa_valor, fecha = equivalente_abono(factura, moneda, monto, datos.get('fecha'), datos.get('tasa'))
         if monto_usd <= 0:
             raise ReglaNegocioError('El monto es tan pequeño que equivale a 0,00 $.')
         if monto_usd > factura.saldo:
@@ -364,8 +450,8 @@ def registrar_abono(usuario, factura, datos):
             else:
                 raise ReglaNegocioError(f'El abono ({monto_usd} $) es mayor que el saldo de la factura ({factura.saldo} $).')
         abono = Abono.objects.create(
-            factura=factura, fecha=timezone.localdate(), moneda=moneda, monto_moneda=monto, tasa=tasa,
-            tasa_valor=tasa.valor if tasa else None, monto_usd=monto_usd, forma_pago=forma, referencia=referencia,
+            factura=factura, fecha=fecha, moneda=moneda, monto_moneda=monto, tasa=tasa,
+            tasa_valor=tasa_valor, monto_usd=monto_usd, forma_pago=forma, referencia=referencia,
             registrado_por=usuario)
         recalcular_pago(factura)
         registrar(usuario, Bitacora.Accion.CREAR, abono, None, instantanea(abono))

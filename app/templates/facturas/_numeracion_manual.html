@@ -1,0 +1,15 @@
+{% load iconos %}<div id="manual-campos">
+  <p class="etiqueta">Numeración manual</p>
+  <p class="peq suave" style="margin-bottom:8px">Hasta el {{ manual.corte|date:"d/m/Y" }} el número se escribe a mano. Desde ese día el sistema numera solo.</p>
+  <div class="campo"><label for="codigo_manual">Número de factura</label>
+    <input id="codigo_manual" name="codigo_manual" value="{{ manual.codigo }}" maxlength="30" autocomplete="off" placeholder="Ej.: S-0815">
+    <span class="ayuda">Escribe el número tal cual aparece en tu control.</span></div>
+  <div class="campo"><label for="fecha_factura">Fecha de la factura</label>
+    <input id="fecha_factura" name="fecha_factura" type="date" value="{{ manual.fecha }}" max="{{ manual.max_fecha|date:'Y-m-d' }}"
+           hx-get="{% url 'facturas:manual_campos' %}" hx-trigger="change" hx-include="#codigo_manual, #fecha_factura" hx-target="#manual-campos" hx-swap="outerHTML">
+    <span class="ayuda">La fecha original de la factura (anterior al {{ manual.corte|date:"d/m/Y" }}).</span>
+    {% if manual.error %}<p class="error">{{ manual.error }}</p>{% endif %}</div>
+  <div class="campo"><label for="tasa_manual">Tasa BCV de ese día{% if manual.sin_tasa %} *{% endif %}</label>
+    <input id="tasa_manual" name="tasa_manual" value="{{ manual.tasa }}" inputmode="decimal" autocomplete="off" placeholder="Ej.: 36,5000">
+    <span class="ayuda">{% if manual.propuesta %}Se propone la tasa registrada el {{ manual.propuesta.fecha|date:"d/m/Y" }}; puedes cambiarla.{% elif manual.sin_tasa %}No hay tasa registrada hasta esa fecha: escríbela, es obligatoria.{% else %}Elige la fecha para proponer la tasa de ese día.{% endif %}</span></div>
+</div>

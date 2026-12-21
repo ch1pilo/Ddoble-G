@@ -12,7 +12,7 @@ from nucleo.permisos import permiso_requerido
 from .ajustes import CATALOGOS, MENU
 from .forms import ComprobanteForm, MotivoForm
 from .models import Configuracion, Pais
-from .tienda import datos_tienda, guardar_logo
+from .tienda import datos_tienda, fecha_corte_numeracion, guardar_logo
 
 AJUSTES = 'catalogos.gestionar_ajustes'
 
@@ -92,10 +92,14 @@ def activar(request, slug, pk):
 def comprobante(request):
     t = datos_tienda()
     inicial = {'nombre_tienda': t['nombre'], 'telefono_tienda': t['telefono'], 'rif_tienda': t['rif'],
-               'direccion_tienda': t['direccion'], 'nota_pie': t['nota']}
+               'direccion_tienda': t['direccion'], 'nota_pie': t['nota'],
+               'numeracion_automatica_desde': fecha_corte_numeracion()}
     form = ComprobanteForm(request.POST or None, request.FILES or None, initial=inicial)
     if request.method == 'POST' and form.is_valid():
         valores = {c: v for c, v in form.cleaned_data.items() if c != 'logo'}
+        corte = valores.pop('numeracion_automatica_desde', None)
+        if corte:
+            valores['numeracion_automatica_desde'] = corte.isoformat()
         if form.cleaned_data.get('logo'):
             valores['logo_tienda'] = guardar_logo(form.cleaned_data['logo'])
         for clave, valor in valores.items():

@@ -2,8 +2,8 @@
 import re
 from decimal import Decimal
 
-from django.db.models import Count, Q, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import Count, DateField, F, Q, Sum
+from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from catalogos.models import Categoria, EstadoPedido
@@ -52,8 +52,12 @@ def anotar(facturas, tasa):
     return facturas
 
 
+def fecha_orden():
+    """Fecha por la que se agrupa y filtra: la fecha original de la factura (la del día de creación en un borrador)."""
+    return Coalesce(F('fecha_factura'), TruncDate('creada_en'), output_field=DateField())
+
+
 def nombre_mes(fecha):
-    fecha = timezone.localtime(fecha)
     base = MESES[fecha.month - 1].capitalize()
     return base if fecha.year == timezone.localdate().year else f'{base} {fecha.year}'
 
@@ -62,7 +66,7 @@ def agrupar_por_mes(facturas):
     """[(etiqueta del mes, [facturas])] en el orden recibido."""
     grupos, actual = [], None
     for f in facturas:
-        clave = (timezone.localtime(f.fecha).year, timezone.localtime(f.fecha).month)
+        clave = (f.fecha.year, f.fecha.month)
         if actual != clave:
             grupos.append((nombre_mes(f.fecha), []))
             actual = clave
@@ -73,8 +77,7 @@ def agrupar_por_mes(facturas):
 def meses_disponibles():
     """[(valor 'YYYY-MM', etiqueta)] de los meses con facturas."""
     vistos = []
-    for fecha in Factura.objects.annotate(f=Coalesce('emitida_en', 'creada_en')).order_by('-f').values_list('f', flat=True):
-        fecha = timezone.localtime(fecha)
+    for fecha in Factura.objects.annotate(f=fecha_orden()).order_by('-f').values_list('f', flat=True):
         clave = f'{fecha.year}-{fecha.month:02d}'
         if clave not in [v for v, _ in vistos]:
             vistos.append((clave, f'{MESES[fecha.month - 1].capitalize()} {fecha.year}'))
@@ -109,7 +112,7 @@ def filtrar(params, base=None):
     else:
         f['pago'] = ''
     m = re.fullmatch(r'(\d{4})-(\d{2})', f['mes'])
-    qs = qs.annotate(fecha_orden=Coalesce('emitida_en', 'creada_en'))
+    qs = qs.annotate(fecha_orden=fecha_orden())
     if m and 1 <= int(m.group(2)) <= 12:
         qs = qs.filter(fecha_orden__year=int(m.group(1)), fecha_orden__month=int(m.group(2)))
     else:
