@@ -1,3 +1,4 @@
+import json
 import re
 
 from django.contrib import messages
@@ -89,6 +90,24 @@ def _formulario(request, cliente=None):
 @permiso_requerido('clientes.add_cliente')
 def nuevo(request):
     return _formulario(request)
+
+
+@permiso_requerido('clientes.add_cliente')
+def nuevo_desde_factura(request):
+    """El mismo formulario de nuevo cliente, en modal, dentro de Nueva factura. Al guardar avisa (HX-Trigger) para que
+    la factura elija al cliente creado sin recargar la página."""
+    form = ClienteForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        obj = bit.guardar_formulario(request.user, form)
+        respuesta = HttpResponse(status=200)
+        respuesta['HX-Reswap'] = 'none'
+        respuesta['HX-Trigger'] = json.dumps({'cliente-creado': {'id': obj.pk}})
+        return respuesta
+    existente = None
+    if form.errors.get('numero') and form.data.get('prefijo_telefono'):
+        existente = Cliente.objects.filter(prefijo_telefono_id=form.data['prefijo_telefono'], activo=True,
+                                           numero=re.sub(r'[\s\-]', '', form.data.get('numero', ''))).first()
+    return render(request, 'clientes/_form.html', {'form': form, 'cliente': None, 'modal': True, 'centrado': True, 'existente': existente})
 
 
 @permiso_requerido('clientes.change_cliente')

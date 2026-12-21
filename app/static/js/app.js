@@ -21,3 +21,21 @@
     b.setAttribute('aria-expanded', oculto ? 'false' : 'true');
   });
 })();
+
+// Nuevo cliente desde Nueva factura: al crearse, se cierra el modal y la factura lo elige (sin recargar). Foco al abrir.
+(function () {
+  document.body.addEventListener('cliente-creado', function (e) {
+    var hoja = document.getElementById('hoja');
+    if (hoja) { hoja.innerHTML = ''; }
+    var form = document.getElementById('form-factura');
+    if (form && window.htmx) {
+      window.htmx.ajax('POST', form.getAttribute('data-elegir-cliente'), { source: form, target: '#cliente-elegido', swap: 'innerHTML', values: { cliente: e.detail.id } });
+    }
+  });
+  document.body.addEventListener('htmx:afterSwap', function (e) {
+    if (e.target && e.target.id === 'hoja') {
+      var campo = e.target.querySelector('input:not([type=hidden]), select');
+      if (campo) { campo.focus(); }
+    }
+  });
+})();
