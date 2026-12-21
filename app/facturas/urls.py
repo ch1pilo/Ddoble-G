@@ -9,6 +9,7 @@ urlpatterns = [
     path('resumen/', views.recalcular, name='recalcular'),
     path('linea/agregar/', views.agregar_linea, name='agregar_linea'),
     path('linea/<int:indice>/quitar/', views.quitar_linea, name='quitar_linea'),
+    path('manual/campos/', views.manual_campos, name='manual_campos'),
     path('clientes/buscar/', views.buscar_cliente, name='buscar_cliente'),
     path('clientes/elegir/', views.elegir_cliente, name='elegir_cliente'),
     path('<int:pk>/', views.detalle, name='detalle'),

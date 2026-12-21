@@ -54,6 +54,16 @@ def tasa_vigente():
     return tasa
 
 
+def tasa_para_fecha(fecha):
+    """La tasa de la fuente activa más reciente cuya fecha sea <= `fecha` (o None). Para facturas y abonos de fechas pasadas."""
+    return (TasaCambio.objects.filter(fuente=fuente_activa(), fecha__lte=fecha).order_by('-fecha', '-consultada', '-id').first())
+
+
+def valor_escrito(texto):
+    """La «Tasa BCV de ese día» escrita a mano: número > 0 con 4 decimales."""
+    return _valor(texto)
+
+
 def _url(fuente):
     return settings.TASA_API_URL if fuente == TasaCambio.Fuente.BCV_USD else settings.TASA_API_EUR_URL
 

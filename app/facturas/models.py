@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class Factura(models.Model):
@@ -11,6 +12,10 @@ class Factura(models.Model):
     class Tipo(models.TextChoices):
         BORRADOR = 'borrador', 'Borrador'
         FACTURA = 'factura', 'Factura'
+
+    class Numeracion(models.TextChoices):
+        AUTOMATICA = 'automatica', 'Automática'
+        MANUAL = 'manual', 'Manual'
 
     class DescuentoTipo(models.TextChoices):
         PORCENTAJE = 'porcentaje', 'Porcentaje %'
@@ -25,7 +30,11 @@ class Factura(models.Model):
     categoria = models.ForeignKey('catalogos.Categoria', on_delete=models.PROTECT, related_name='facturas', verbose_name='tienda')
     tipo = models.CharField(max_length=8, choices=Tipo.choices, default=Tipo.BORRADOR)
     numero = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    codigo = models.CharField(max_length=12, blank=True, editable=False)
+    codigo = models.CharField(max_length=30, blank=True, editable=False)
+    # automática: numero + codigo (S01) los pone el sistema; manual: numero queda vacío y codigo es el texto libre de la dueña
+    numeracion = models.CharField(max_length=10, choices=Numeracion.choices, default=Numeracion.AUTOMATICA, editable=False)
+    # fecha real de la factura (hoy al convertir si es automática; la original si es manual). Nunca se edita.
+    fecha_factura = models.DateField(null=True, blank=True, editable=False)
     numero_compra = models.PositiveIntegerField(null=True, blank=True, editable=False)
 
     descuento_tipo = models.CharField(max_length=10, choices=DescuentoTipo.choices, default=DescuentoTipo.PORCENTAJE)
@@ -62,7 +71,11 @@ class Factura(models.Model):
             models.CheckConstraint(condition=Q(envio__gte=0), name='factura_envio_no_negativo'),
             models.CheckConstraint(condition=Q(descuento_monto__gte=0), name='factura_descuento_no_negativo'),
             models.CheckConstraint(condition=Q(pagado__gte=0) & Q(saldo__gte=0), name='factura_pago_no_negativo'),
-            models.CheckConstraint(condition=Q(tipo='borrador') | Q(numero__isnull=False), name='factura_emitida_tiene_numero'),
+            # emitida: automática con número, o manual con código escrito (MySQL no tiene índices únicos parciales:
+            # la unicidad del código manual por tienda la valida el servicio con la tienda bloqueada)
+            models.CheckConstraint(
+                condition=Q(tipo='borrador') | Q(numeracion='automatica', numero__isnull=False) | (Q(numeracion='manual') & ~Q(codigo='')),
+                name='factura_emitida_tiene_numero'),
         ]
         indexes = [models.Index(fields=['tipo', 'anulada']), models.Index(fields=['cliente', 'categoria'])]
         permissions = [
@@ -87,7 +100,12 @@ class Factura(models.Model):
 
     @property
     def fecha(self):
-        return self.emitida_en or self.creada_en
+        """Fecha (date) de la factura: la original; la de un borrador es el día en que se creó."""
+        return self.fecha_factura or timezone.localtime(self.creada_en).date()
+
+    @property
+    def es_manual(self):
+        return self.numeracion == self.Numeracion.MANUAL
 
     @property
     def con_saldo(self):
@@ -157,8 +175,7 @@ class Abono(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(monto_moneda__gt=0), name='abono_monto_moneda_positivo'),
             models.CheckConstraint(condition=Q(monto_usd__gt=0), name='abono_monto_usd_positivo'),
-            models.CheckConstraint(condition=Q(moneda='USD') | Q(tasa__isnull=False, tasa_valor__isnull=False),
-                                   name='abono_en_bs_guarda_la_tasa'),
+            models.CheckConstraint(condition=Q(moneda='USD') | Q(tasa_valor__isnull=False), name='abono_en_bs_guarda_la_tasa'),
         ]
         indexes = [models.Index(fields=['factura', 'anulado'])]
 

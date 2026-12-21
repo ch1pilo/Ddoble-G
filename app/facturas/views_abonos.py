@@ -6,9 +6,10 @@ from django.views.decorators.http import require_POST
 from bitacora.servicios import ReglaNegocioError
 from catalogos.models import FormaPago
 from nucleo.permisos import permiso_requerido
+from tasas.servicios import tasa_para_fecha
 
 from . import consultas, servicios
-from .forms import decimal_es
+from .forms import decimal_es, fecha_iso, tasa_texto
 from .models import Abono, Factura
 
 
@@ -20,13 +21,14 @@ def _leer(post):
     moneda = post.get('moneda') if post.get('moneda') in Abono.Moneda.values else Abono.Moneda.USD
     ident = post.get('forma_pago', '')
     forma = FormaPago.objects.filter(pk=int(ident)).first() if ident.isdigit() else None
-    return {'moneda': moneda, 'monto_txt': post.get('monto', ''), 'forma': forma, 'referencia': post.get('referencia', '')}
+    return {'moneda': moneda, 'monto_txt': post.get('monto', ''), 'forma': forma, 'referencia': post.get('referencia', ''),
+            'fecha_txt': post.get('fecha', ''), 'tasa_txt': '' if post.get('tasa_reset') else post.get('tasa', '')}
 
 
 def _previa(factura, raw):
     """Equivalente y «saldo después» con las mismas funciones que usa el registro. Tolera datos a medias."""
     saldo = factura.saldo
-    previa = {'saldo': saldo, 'monto_usd': None, 'despues': None, 'despues_bs': None, 'tasa': None, 'error': ''}
+    previa = {'saldo': saldo, 'monto_usd': None, 'despues': None, 'despues_bs': None, 'tasa': None, 'tasa_valor': None, 'error': ''}
     try:
         monto = decimal_es(raw['monto_txt'])
     except ReglaNegocioError as e:
@@ -35,11 +37,12 @@ def _previa(factura, raw):
     if monto is None or monto <= 0:
         return previa
     try:
-        monto_usd, tasa = servicios.equivalente_usd(raw['moneda'], monto)
-    except ReglaNegocioError as e:  # sin tasa
+        fecha = fecha_iso(raw['fecha_txt']) if factura.es_manual else None
+        monto_usd, tasa, tasa_valor, _ = servicios.equivalente_abono(factura, raw['moneda'], monto, fecha, raw['tasa_txt'])
+    except ReglaNegocioError as e:  # sin tasa, fecha inválida
         previa['error'] = str(e)
         return previa
-    previa['tasa'] = tasa
+    previa['tasa'], previa['tasa_valor'] = tasa, tasa_valor
     if monto_usd > saldo and not (raw['moneda'] == Abono.Moneda.VES and monto_usd - saldo <= servicios.TOLERANCIA_REDONDEO):
         previa.update(monto_usd=monto_usd, error=f'El abono es mayor que el saldo de la factura ({saldo} $).')
         return previa
@@ -53,7 +56,13 @@ def _previa(factura, raw):
 def _contexto(factura, raw, errores=None):
     formas = list(servicios.formas_para(raw['moneda']))
     forma = raw['forma'] if raw['forma'] in formas else (formas[0] if formas else None)
-    return {'seccion': 'facturas', 'f': factura, 'raw': raw, 'formas': formas, 'forma': forma,
+    if factura.es_manual and raw['moneda'] == Abono.Moneda.VES and not raw['tasa_txt'].strip():
+        try:  # se propone la tasa registrada más reciente hasta la fecha del abono
+            propuesta = tasa_para_fecha(fecha_iso(raw['fecha_txt']) or servicios.hoy())
+        except ReglaNegocioError:
+            propuesta = None
+        raw = {**raw, 'tasa_txt': tasa_texto(propuesta.valor) if propuesta else ''}
+    return {'seccion': 'facturas', 'f': factura, 'raw': raw, 'formas': formas, 'forma': forma, 'hoy': servicios.hoy(),
             'previa': _previa(factura, raw), 'errores': errores or []}
 
 
@@ -78,13 +87,14 @@ def abono(request, pk):
             if monto is None:
                 raise ReglaNegocioError('Escriba el monto del abono.')
             servicios.registrar_abono(request.user, factura, {'moneda': raw['moneda'], 'monto': monto, 'forma_pago': raw['forma'],
-                                                               'referencia': raw['referencia']})
+                                                               'referencia': raw['referencia'], 'tasa': raw['tasa_txt'],
+                                                               'fecha': fecha_iso(raw['fecha_txt']) if factura.es_manual else None})
             messages.success(request, 'Abono registrado.')
             return redirect('facturas:detalle', pk=pk)
         except ReglaNegocioError as e:
             errores.append(str(e))
     else:
-        raw = {'moneda': Abono.Moneda.USD, 'monto_txt': '', 'forma': None, 'referencia': ''}
+        raw = {'moneda': Abono.Moneda.USD, 'monto_txt': '', 'forma': None, 'referencia': '', 'fecha_txt': servicios.hoy().isoformat(), 'tasa_txt': ''}
     return render(request, 'facturas/abono.html', _contexto(factura, raw, errores))
 
 

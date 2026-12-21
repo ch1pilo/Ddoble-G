@@ -25,7 +25,7 @@
     <div class="r"><span>Descuento{% if f.descuento_tipo == 'porcentaje' and f.descuento_valor %} {{ f.descuento_valor|pct }} %{% endif %}</span><b>−{{ f.descuento_monto|dolar }}</b></div>
     <div class="r"><span>Envío</span><b>{{ f.envio|dolar }}</b></div>
     <div class="r total"><span>Total</span><span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
-    {% if f.es_emitida %}<div class="tasa">Tasa {{ f.tasa_valor|tasa }} · {{ f.emitida_en|date:"d/m/Y" }}</div>
+    {% if f.es_emitida %}<div class="tasa">Tasa {{ f.tasa_valor|tasa }} · {{ f.fecha_factura|date:"d/m/Y" }}</div>
     {% elif tasa %}<div class="tasa">Tasa de hoy {{ tasa.valor|tasa }} · {{ tasa.fecha|date:"d/m/Y" }} (referencial)</div>{% endif %}
   </div>
   {% if not es_cotizacion %}

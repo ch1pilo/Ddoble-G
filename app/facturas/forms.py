@@ -1,4 +1,5 @@
 """Lee el formulario de factura (texto en pantalla -> datos tipados). Nunca incluye número ni código: no se editan."""
+import datetime
 from decimal import Decimal, InvalidOperation
 from itertools import zip_longest
 
@@ -26,6 +27,27 @@ def decimal_es(texto):
     return d
 
 
+def fecha_iso(texto):
+    """«2026-11-10» (campo de fecha del navegador) -> date. Vacío -> None."""
+    texto = (texto or '').strip()
+    if not texto:
+        return None
+    try:
+        return datetime.date.fromisoformat(texto)
+    except ValueError:
+        raise ReglaNegocioError(f'«{texto}» no es una fecha válida.')
+
+
+def tasa_texto(valor):
+    """Decimal -> «40,2500» para mostrarlo en el campo."""
+    return '' if valor is None else str(valor).replace('.', ',')
+
+
+def a_manual(codigo, fecha, tasa):
+    """Datos de la numeración manual para servicios.convertir (texto de pantalla -> tipos)."""
+    return {'codigo': codigo or '', 'fecha': fecha_iso(fecha), 'tasa': tasa or ''}
+
+
 def _entero(texto):
     texto = (texto or '').strip()
     return int(texto) if texto.isdigit() else None
@@ -39,7 +61,8 @@ def leer_post(post):
     return {'cliente': _entero(post.get('cliente')), 'categoria': _entero(post.get('categoria')),
             'lineas': lineas or [{'descripcion': '', 'cantidad': '1', 'precio': ''}],
             'descuento_tipo': tipo if tipo in Factura.DescuentoTipo.values else Factura.DescuentoTipo.PORCENTAJE,
-            'descuento_valor': post.get('descuento_valor', ''), 'envio': post.get('envio', '')}
+            'descuento_valor': post.get('descuento_valor', ''), 'envio': post.get('envio', ''),
+            'codigo_manual': post.get('codigo_manual', ''), 'fecha_factura': post.get('fecha_factura', ''), 'tasa_manual': post.get('tasa_manual', '')}
 
 
 def desde_factura(factura):
@@ -49,7 +72,7 @@ def desde_factura(factura):
                         'precio': str(i.precio_unitario).replace('.', ',')} for i in factura.items.all()]
             or [{'descripcion': '', 'cantidad': '1', 'precio': ''}],
             'descuento_tipo': factura.descuento_tipo, 'descuento_valor': str(factura.descuento_valor).replace('.', ','),
-            'envio': str(factura.envio).replace('.', ',')}
+            'envio': str(factura.envio).replace('.', ','), 'codigo_manual': '', 'fecha_factura': '', 'tasa_manual': ''}
 
 
 def a_datos(raw):

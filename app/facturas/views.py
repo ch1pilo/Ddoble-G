@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -8,13 +10,34 @@ from django.views.decorators.http import require_GET, require_POST
 
 from bitacora.servicios import ReglaNegocioError
 from catalogos.models import Categoria, EstadoPedido
+from catalogos.tienda import fecha_corte_numeracion
 from clientes.models import Cliente
 from nucleo.permisos import permiso_requerido
+from tasas.servicios import tasa_para_fecha
 
 from . import consultas, forms, servicios
 from .models import Factura
 
 LINEA_VACIA = {'descripcion': '', 'cantidad': '1', 'precio': ''}
+
+
+def contexto_manual(codigo='', fecha='', tasa='', proponer=False):
+    """Campos de la numeración manual. Solo aplican mientras hoy sea anterior a la fecha de corte.
+
+    Con `proponer` (o si la tasa está vacía) se rellena la tasa registrada más reciente hasta la fecha elegida.
+    """
+    corte, hoy = fecha_corte_numeracion(), servicios.hoy()
+    propuesta, error = None, ''
+    try:
+        dia = forms.fecha_iso(fecha)
+    except ReglaNegocioError as e:
+        dia, error = None, str(e)
+    if dia is not None:
+        propuesta = tasa_para_fecha(dia)
+        if proponer or not (tasa or '').strip():
+            tasa = forms.tasa_texto(propuesta.valor) if propuesta else ''
+    return {'activo': hoy < corte, 'corte': corte, 'max_fecha': min(hoy, corte - timedelta(days=1)), 'codigo': codigo,
+            'fecha': fecha, 'tasa': tasa, 'propuesta': propuesta, 'sin_tasa': dia is not None and propuesta is None, 'error': error}
 
 
 def _puede_escribir(request):
@@ -53,7 +76,8 @@ def _contexto_form(raw, factura=None, errores=None):
         categoria = tiendas[0]
         raw['categoria'] = categoria.pk
     return {'seccion': 'facturas', 'raw': raw, 'factura': factura, 'errores': errores or [], 'cliente': cliente, 'categoria': categoria,
-            'tiendas': tiendas, **_dinamico(raw, cliente, categoria, factura), 'bloqueado': bool(factura and factura.es_emitida)}
+            'tiendas': tiendas, **_dinamico(raw, cliente, categoria, factura), 'bloqueado': bool(factura and factura.es_emitida),
+            'manual': contexto_manual(raw.get('codigo_manual', ''), raw.get('fecha_factura', ''), raw.get('tasa_manual', ''))}
 
 
 def _dinamico(raw, cliente, categoria, factura=None):
@@ -63,7 +87,7 @@ def _dinamico(raw, cliente, categoria, factura=None):
     return {'previa': previa, 'tasa': tasa, 'total_bs': servicios.total_en_bs(previa['total'], tasa.valor) if tasa else None,
             'subtotal_bs': servicios.total_en_bs(previa['subtotal'], tasa.valor) if tasa else None,
             'aviso': servicios.aviso_descuento(cliente, categoria),
-            'proximo': f'{categoria.prefijo}{categoria.ultimo_numero + 1:02d}' if categoria else '',
+            'proximo': f'{categoria.prefijo}{categoria.ultimo_numero + 1:02d}' if categoria and servicios.hoy() >= fecha_corte_numeracion() else '',
             'lineas': list(zip(raw['lineas'], previa['subtotales']))}
 
 
@@ -98,7 +122,8 @@ def _formulario(request, factura):
                     factura = servicios.editar(request.user, factura, datos)
                     creada = False
                 if request.POST.get('accion') == 'convertir':
-                    factura = servicios.convertir(request.user, factura)
+                    factura = servicios.convertir(request.user, factura,
+                                                  forms.a_manual(raw['codigo_manual'], raw['fecha_factura'], raw['tasa_manual']))
                     messages.success(request, f'Factura {factura.codigo} emitida.')
                 else:
                     messages.success(request, 'Borrador guardado.' if factura.es_borrador else f'Factura {factura.codigo} actualizada.')
@@ -187,6 +212,15 @@ def elegir_cliente(request):
     return _fragmento(request, 'facturas/_cliente_oob.html', raw)
 
 
+@require_GET
+@permiso_requerido('facturas.convertir_factura')
+def manual_campos(request):
+    """Campos de la numeración manual con la tasa propuesta para la fecha elegida (HTMX al cambiar la fecha)."""
+    g = request.GET
+    return render(request, 'facturas/_numeracion_manual.html',
+                  {'manual': contexto_manual(g.get('codigo_manual', ''), g.get('fecha_factura', ''), '', proponer=True)})
+
+
 # --- Detalle y acciones -----------------------------------------------------------------------
 @permiso_requerido('facturas.view_factura')
 def detalle(request, pk):
@@ -199,6 +233,7 @@ def detalle(request, pk):
         'puede_editar': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.change_factura'),
         'puede_convertir': factura.es_borrador and not factura.anulada and u.has_perm('facturas.convertir_factura'),
         'puede_anular': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura'),
+        'manual': contexto_manual() if factura.es_borrador else None,
         'puede_abono': factura.con_saldo and u.has_perm('facturas.registrar_abono'),
         'puede_anular_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.anular_abono'),
         'puede_comprobante': not factura.anulada and u.has_perm('facturas.generar_comprobante'),
@@ -239,7 +274,8 @@ def cambiar_estado(request, pk):
 def convertir(request, pk):
     factura = get_object_or_404(Factura, pk=pk)
     try:
-        factura = servicios.convertir(request.user, factura)
+        manual = forms.a_manual(request.POST.get('codigo_manual'), request.POST.get('fecha_factura'), request.POST.get('tasa_manual'))
+        factura = servicios.convertir(request.user, factura, manual)
         messages.success(request, f'Factura {factura.codigo} emitida.')
     except ReglaNegocioError as e:
         messages.error(request, str(e))

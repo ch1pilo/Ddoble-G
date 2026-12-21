@@ -9,7 +9,7 @@ from django.utils import timezone
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError
 from catalogos.forms import TiendaForm
-from catalogos.models import Categoria, EscalaDescuento, EstadoPedido, FormaPago, PrefijoTelefono, Zona
+from catalogos.models import Categoria, Configuracion, EscalaDescuento, EstadoPedido, FormaPago, PrefijoTelefono, Zona
 from clientes.models import Cliente
 from nucleo.pruebas import grupo_con, usuario
 from tasas.models import TasaCambio
@@ -41,6 +41,7 @@ class Base(TestCase):
         self.temu = Categoria.objects.get(prefijo='T')
         self.cliente = nuevo_cliente()
         self.tasa = nueva_tasa()
+        Configuracion.objects.update_or_create(clave="numeracion_automatica_desde", defaults={"valor": "2000-01-01"})  # numeración automática (como siempre)
 
     def datos(self, **extra):
         d = {'cliente': self.cliente, 'categoria': self.shein, 'items': items(('Blusa', 2, '38.00'), ('Zapatillas', 1, '112.50')),

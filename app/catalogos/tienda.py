@@ -1,4 +1,5 @@
 """Datos de la tienda que salen en el comprobante. Viven en la tabla Configuracion (nunca fijos en el código)."""
+import datetime
 import hashlib
 import io
 from pathlib import Path
@@ -42,3 +43,15 @@ def guardar_logo(archivo):
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_bytes(contenido)
     return nombre
+
+
+CLAVE_CORTE = 'numeracion_automatica_desde'
+CORTE_POR_DEFECTO = datetime.date(2027, 1, 1)  # solo si la clave no existe o está dañada; el valor real vive en Configuracion
+
+
+def fecha_corte_numeracion():
+    """Desde esta fecha las facturas se numeran solas; antes, el número se escribe a mano."""
+    try:
+        return datetime.date.fromisoformat(Configuracion.obtener(CLAVE_CORTE, '').strip())
+    except ValueError:
+        return CORTE_POR_DEFECTO

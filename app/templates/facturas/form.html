@@ -48,6 +48,7 @@
 
   <div class="btns">
     {% if not factura or factura.es_borrador %}
+      {% if perms.facturas.convertir_factura and manual.activo %}<section class="tarjeta">{% include "facturas/_numeracion_manual.html" %}</section>{% endif %}
       {% if perms.facturas.convertir_factura %}<button class="btn bloque" type="submit" name="accion" value="convertir">Convertir en factura</button>
       <p class="nota" id="nota-numero" style="margin:-2px 0 2px">{% include "facturas/_nota_numero.html" %}</p>{% endif %}
       <button class="btn sec bloque" type="submit" name="accion" value="guardar">Guardar borrador</button>

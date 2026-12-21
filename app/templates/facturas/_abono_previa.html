@@ -1,5 +1,5 @@
 {% load iconos formato %}{% if previa.error %}<div class="aviso error" style="margin-top:0">{% icono "alert" %}<span>{{ previa.error }}</span></div>{% endif %}
-{% if raw.moneda == 'VES' and previa.tasa and previa.monto_usd is not None %}<div class="aviso" style="margin-top:0">{% icono "info" %}<span>Tasa del día {{ previa.tasa.valor|tasa }} → equivale a <b>{{ previa.monto_usd|dolar }}</b></span></div>{% endif %}
+{% if raw.moneda == 'VES' and previa.tasa_valor and previa.monto_usd is not None %}<div class="aviso" style="margin-top:0">{% icono "info" %}<span>Tasa del día {{ previa.tasa_valor|tasa }} → equivale a <b>{{ previa.monto_usd|dolar }}</b></span></div>{% endif %}
 <div class="resumen"><div class="r"><span>Saldo actual</span><b>{{ previa.saldo|dolar }}</b></div>
   <div class="r"><span>Este abono</span><b>{% if previa.monto_usd is not None %}−{{ previa.monto_usd|dolar }}{% else %}—{% endif %}</b></div>
   <div class="r total vino"><span>Saldo después</span><span class="monto"><b>{% if previa.despues is not None %}{{ previa.despues|dolar }}{% else %}—{% endif %}</b>{% if previa.despues_bs is not None %}<small>{{ previa.despues_bs|bolivar }} a la tasa de hoy</small>{% endif %}</span></div></div>
