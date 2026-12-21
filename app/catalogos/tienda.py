@@ -11,7 +11,8 @@ from .models import Configuracion
 
 # clave -> (valor por defecto)
 CLAVES = {'nombre_tienda': 'Doble G Collection', 'telefono_tienda': '', 'rif_tienda': '', 'direccion_tienda': '',
-          'logo_tienda': '', 'nota_pie': '¡Gracias por tu compra!'}
+          'logo_tienda': '', 'nota_pie': '¡Gracias por tu compra!',
+          'texto_saldo': 'Monto restante para cuando llegue tu pedido'}
 
 
 def datos_tienda():
@@ -20,7 +21,8 @@ def datos_tienda():
     logo = valores['logo_tienda']
     return {'nombre': valores['nombre_tienda'], 'telefono': valores['telefono_tienda'], 'rif': valores['rif_tienda'],
             'direccion': valores['direccion_tienda'], 'logo': logo,
-            'logo_url': f'{settings.MEDIA_URL}{logo}' if logo else '', 'nota': valores['nota_pie']}
+            'logo_url': f'{settings.MEDIA_URL}{logo}' if logo else '', 'nota': valores['nota_pie'],
+            'texto_saldo': valores['texto_saldo']}
 
 
 LOGO_LADO_MAXIMO = 600
