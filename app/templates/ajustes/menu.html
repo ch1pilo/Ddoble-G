@@ -2,7 +2,7 @@
 {% load iconos %}
 {% block titulo %}Ajustes{% endblock %}
 {% block contenido %}
-<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Ajustes</h1></header>
+<header class="barra-sup">{% include "_marca.html" %}<h1>Ajustes</h1></header>
 <section class="grupo"><div class="tarjeta menu-lista" style="padding:4px 14px">
   {% for texto, ico, url in entradas %}<a href="{{ url }}">{% icono ico 20 %}<span class="t">{{ texto }}</span>{% icono "chevron-right" 18 %}</a>{% endfor %}
 </div></section>

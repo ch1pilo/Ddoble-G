@@ -3,7 +3,7 @@
 {% block titulo %}Entrar{% endblock %}
 {% block publico %}
 <main class="entrar-centro">
-  <div style="text-align:center;margin-bottom:22px">{% include "_logo.html" with tam=48 %}<h1 style="margin-top:8px">Doble G</h1><p class="etiqueta" style="margin:4px 0 0;letter-spacing:.22em">collection</p></div>
+  <div style="text-align:center;margin-bottom:22px">{% if logo_tienda_url %}<img class="logo-entrar" src="{{ logo_tienda_url }}" alt="{{ nombre_tienda }}">{% else %}{% include "_logo.html" with tam=48 %}<h1 style="margin-top:8px">Doble G</h1><p class="etiqueta" style="margin:4px 0 0;letter-spacing:.22em">collection</p>{% endif %}</div>
   <section class="tarjeta" style="width:min(100%,360px);margin:0 auto">
     <form method="post">{% csrf_token %}
       {% if form.non_field_errors %}<div class="aviso error">{{ form.non_field_errors.0 }}</div>{% endif %}

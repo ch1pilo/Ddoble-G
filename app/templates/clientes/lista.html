@@ -2,7 +2,7 @@
 {% load iconos %}
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
-<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Clientes</h1></header>
+<header class="barra-sup">{% include "_marca.html" %}<h1>Clientes</h1></header>
 <form class="busca" method="get" action="{% url 'clientes:lista' %}" role="search" id="form-clientes"
       hx-get="{% url 'clientes:lista' %}" hx-target="#filas" hx-swap="innerHTML" hx-push-url="false"
       hx-trigger="input changed delay:250ms from:#q, change from:#zona, change from:#estado">

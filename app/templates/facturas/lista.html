@@ -3,7 +3,7 @@
 {% block titulo %}Facturas{% endblock %}
 {% block ancho %} ancho{% endblock %}
 {% block contenido %}
-<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Facturas</h1></header>
+<header class="barra-sup">{% include "_marca.html" %}<h1>Facturas</h1></header>
 <section class="tarjeta crema por-cobrar d" aria-label="Por cobrar">
   <div><p class="etiqueta" style="margin:0 0 6px">Por cobrar</p><div class="cifra">{{ por_cobrar.total|dolar }}</div>
     <div class="bs">{% if por_cobrar.bs is not None %}{{ por_cobrar.bs|bolivar }}{% else %}Sin tasa registrada{% endif %}</div></div>

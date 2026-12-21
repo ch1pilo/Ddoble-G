@@ -20,7 +20,7 @@
 {% if user.is_authenticated %}
 <div class="app">
   <aside class="lateral" aria-label="Menú principal">
-    <div class="marca">{% include "_logo.html" with tam=38 %}<div class="nombre">Doble G<small>collection</small></div></div>
+    {% include "_marca.html" with tam=38 %}
     {% if perms.facturas.view_factura %}<a class="enl{% if seccion == 'facturas' %} activo{% endif %}" href="{% url 'facturas:lista' %}"{% if seccion == 'facturas' %} aria-current="page"{% endif %}>{% icono "n-facturas" %}<span>Facturas</span></a>{% endif %}
     {% if perms.clientes.view_cliente %}<a class="enl{% if seccion == 'clientes' %} activo{% endif %}" href="{% url 'clientes:lista' %}"{% if seccion == 'clientes' %} aria-current="page"{% endif %}>{% icono "n-clientes" %}<span>Clientes</span></a>{% endif %}
     {% if perms.facturas.add_factura %}<a class="enl nueva-d" href="{% url 'facturas:nueva' %}">{% icono "n-mas" %}<span>Nueva factura</span></a>{% endif %}

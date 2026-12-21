@@ -2,7 +2,7 @@
 {% load iconos formato %}
 {% block titulo %}Tasa{% endblock %}
 {% block contenido %}
-<header class="barra-sup"><div class="marca">{% include "_logo.html" %}<div class="nombre">Doble G<small>collection</small></div></div><h1>Tasa</h1></header>
+<header class="barra-sup">{% include "_marca.html" %}<h1>Tasa</h1></header>
 <section class="tarjeta tasa-grande">
   {% if vigente %}
   <div class="valor">{{ vigente.valor|tasa }}</div>

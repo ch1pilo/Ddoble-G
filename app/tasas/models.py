@@ -27,5 +27,11 @@ class TasaCambio(models.Model):
             ('cambiar_fuente_tasa', 'Puede cambiar la fuente de la tasa'),
         ]
 
+    @property
+    def etiqueta_tasa(self):
+        """'Tasa propia' o 'Tasa BCV dólar': la fuente ya lleva la palabra Tasa solo si es propia."""
+        nombre = self.get_fuente_display()
+        return nombre if nombre.startswith('Tasa') else f'Tasa {nombre}'
+
     def __str__(self):
         return f'{self.get_fuente_display()} {self.valor} ({self.fecha})'
