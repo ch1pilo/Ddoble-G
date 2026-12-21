@@ -10,7 +10,7 @@
     <input type="search" id="q" name="q" value="{{ q }}" placeholder="Nombre o teléfono" autocomplete="off"></div>
   <button type="button" class="btn-icono" data-toggle="filtros" aria-expanded="false" aria-label="Filtros">{% icono "n-ajustes" %}</button>
 </form>
-<div class="panel oculto" id="filtros">
+<div class="panel oculto" id="filtros"><div class="fila-filtros c2">
   <div class="campo"><label for="zona">Zona</label>
     <select id="zona" name="zona" form="form-clientes"><option value="">Todas</option>
       {% for z in zonas %}<option value="{{ z.pk }}"{% if z.pk == zona_sel %} selected{% endif %}>{{ z.nombre }} – {{ z.get_modalidad_display|lower }}</option>{% endfor %}</select></div>
@@ -18,7 +18,7 @@
     <select id="estado" name="estado" form="form-clientes">
       <option value="activos"{% if estado == 'activos' %} selected{% endif %}>Activos</option>
       <option value="inactivos"{% if estado == 'inactivos' %} selected{% endif %}>Inactivos</option>
-      <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos</option></select></div>
+      <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos</option></select></div></div>
 </div>
 <div id="filas" style="margin-top:12px">{% include "clientes/_filas.html" %}</div>
 {% if perms.clientes.add_cliente %}
