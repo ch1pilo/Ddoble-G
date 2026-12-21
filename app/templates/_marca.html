@@ -1,1 +1,1 @@
-{% if logo_tienda_url %}<img class="logo-marca" src="{{ logo_tienda_url }}" alt="{{ nombre_tienda }}">{% else %}<div class="marca">{% include "_logo.html" with tam=tam|default:30 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}
+{% if logo_tienda_url %}<img class="logo-marca" src="{{ logo_tienda_url }}" alt="{{ nombre_tienda }}" height="32" style="height:32px;width:auto;max-width:160px">{% else %}<div class="marca">{% include "_logo.html" with tam=tam|default:30 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}
