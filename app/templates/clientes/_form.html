@@ -1,6 +1,6 @@
 {% load iconos %}
-<div{% if modal %} class="hoja-fondo"{% endif %}>
-<section class="sheet{% if not modal %} pagina{% endif %}" role="dialog" aria-labelledby="hoja-titulo">
+<div{% if modal %} class="hoja-fondo{% if centrado %} centrado{% endif %}"{% endif %}>
+<section class="sheet{% if not modal %} pagina{% endif %}" role="dialog"{% if modal %} aria-modal="true"{% endif %} aria-labelledby="hoja-titulo">
   <header class="sheet-cab">
     <h2 id="hoja-titulo">{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}</h2>
     {% if modal %}<button type="button" class="btn-icono" data-cerrar-hoja aria-label="Cerrar">{% icono "x" 20 %}</button>
@@ -9,6 +9,9 @@
   <form method="post" action="{{ request.path }}" novalidate{% if modal %} hx-post="{{ request.path }}" hx-target="#hoja" hx-swap="innerHTML"{% endif %}>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    {% if existente %}<div class="aviso">{% icono "info" %}<span>Ya existe <b>{{ existente }}</b> con ese teléfono.
+      <button type="button" class="btn sec" style="margin-top:8px" hx-post="{% url 'facturas:elegir_cliente' %}" hx-vals='{"cliente": {{ existente.pk }}}'
+        hx-include="#form-factura" hx-target="#cliente-elegido" hx-swap="innerHTML" hx-on::after-request="document.getElementById('hoja').innerHTML=''">Usar este cliente</button></span></div>{% endif %}
     <div class="dos">
       {% include "_campo.html" with campo=form.nombre %}
       {% include "_campo.html" with campo=form.apellido %}

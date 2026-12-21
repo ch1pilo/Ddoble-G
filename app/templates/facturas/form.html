@@ -4,7 +4,7 @@
 {% block contenido %}
 <header class="barra-sup"><a class="atras" href="{% if factura %}{% url 'facturas:detalle' factura.pk %}{% else %}{% url 'facturas:lista' %}{% endif %}" aria-label="Volver">{% icono "chevron-left" %}</a>
   <h1>{% if not factura %}Nueva factura{% elif factura.es_borrador %}Editar borrador{% else %}Editar {{ factura.codigo }}{% endif %}</h1></header>
-<form method="post" id="form-factura" action="{{ request.path }}" novalidate
+<form method="post" id="form-factura" action="{{ request.path }}" data-elegir-cliente="{% url 'facturas:elegir_cliente' %}" novalidate
       hx-post="{% url 'facturas:recalcular' %}" hx-trigger="change" hx-target="#resumen" hx-swap="innerHTML">
   {% csrf_token %}
   {% if factura %}<input type="hidden" name="factura" value="{{ factura.pk }}">{% endif %}
@@ -20,6 +20,7 @@
     <div class="campo"><label for="q_cliente">Cliente</label>
       <div class="campo-busca">{% icono "search" %}<input id="q_cliente" name="q_cliente" type="search" autocomplete="off" placeholder="Nombre o teléfono"
         hx-get="{% url 'facturas:buscar_cliente' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados-cliente" hx-swap="innerHTML" hx-include="this"></div>
+      {% if perms.clientes.add_cliente %}<button type="button" class="btn sec" style="margin-top:8px" hx-get="{% url 'clientes:nuevo_desde_factura' %}" hx-target="#hoja" hx-swap="innerHTML">{% icono "n-mas" 18 %} Nuevo cliente</button>{% endif %}
       <div id="resultados-cliente" class="buscar-resultados"></div>
       <div id="cliente-elegido">{% include "facturas/_cliente_elegido.html" %}</div></div>
     <div class="campo" style="margin-top:14px"><span class="lbl">Tienda</span>
@@ -57,4 +58,5 @@
     {% endif %}
   </div>
 </form>
+<div id="hoja"></div>
 {% endblock %}

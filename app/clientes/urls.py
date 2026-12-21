@@ -6,6 +6,7 @@ app_name = 'clientes'
 urlpatterns = [
     path('', views.lista, name='lista'),
     path('nuevo/', views.nuevo, name='nuevo'),
+    path('nuevo-desde-factura/', views.nuevo_desde_factura, name='nuevo_desde_factura'),
     path('prefijos/', views.prefijos, name='prefijos'),
     path('vista-previa/', views.vista_previa, name='vista_previa'),
     path('zona-modalidad/', views.zona_modalidad, name='zona_modalidad'),
