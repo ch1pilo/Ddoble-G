@@ -10,6 +10,7 @@
       <div class="suave" style="margin-top:6px"><span class="tienda-tag">{{ f.categoria.prefijo }}</span> {{ f.categoria.nombre }} · {{ f.fecha|date:"d/m/Y" }}</div></div>
     {% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</div>
     <div class="dato" style="margin-top:12px"><span class="k">Cliente</span><a href="{% url 'clientes:ficha' f.cliente.pk %}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">{{ f.cliente }}</a></div>
+    <div class="dato"><span class="k">Responsable</span><span>Creada por {{ f.creada_por.get_full_name|default:f.creada_por.username }} · {{ f.creada_en|date:"d/m/Y · H:i" }}</span></div>
     {% if f.numero_compra %}<div class="dato"><span class="k">Compra</span><span>N.º {{ f.numero_compra }} en {{ f.categoria.nombre }}</span></div>{% endif %}
     {% if f.anulada %}<p class="motivo-anul">Motivo de la anulación: {{ f.motivo_anulacion }}</p>{% endif %}
   </div>
@@ -37,7 +38,8 @@
   <section class="tarjeta"><p class="etiqueta">Abonos</p>
     {% for a in abonos %}<div class="abono{% if a.anulado %} abono-anulado{% endif %}">
       <div class="fila-ab"><div><b>{{ a.fecha|date:"d/m/Y" }}</b> · {{ a.forma_pago.nombre }}{% if a.referencia %} · Ref. {{ a.referencia }}{% endif %}
-        {% if a.moneda == 'VES' %}<small>{{ a.monto_moneda|bolivar }} a tasa {{ a.tasa_valor|tasa }}</small>{% endif %}</div>
+        {% if a.moneda == 'VES' %}<small>{{ a.monto_moneda|bolivar }} a tasa {{ a.tasa_valor|tasa }}</small>{% endif %}
+        <small class="suave">Registró {{ a.registrado_por.get_full_name|default:a.registrado_por.username }}</small></div>
         <span class="monto"><b class="m-ab">{{ a.monto_usd|dolar }}</b></span></div>
       {% if a.anulado %}<p class="peq vino">Anulado: {{ a.motivo_anulacion }}</p>
       {% elif puede_anular_abono %}<details class="motivo"><summary class="btn peligro chico">{% icono "anular" 16 %} Anular abono</summary>
