@@ -30,6 +30,8 @@ class Factura(models.Model):
     categoria = models.ForeignKey('catalogos.Categoria', on_delete=models.PROTECT, related_name='facturas', verbose_name='tienda')
     tipo = models.CharField(max_length=8, choices=Tipo.choices, default=Tipo.BORRADOR)
     numero = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    # año de la fecha de la factura (solo automáticas): el número se reinicia cada 1 de enero, por tienda
+    anio = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     codigo = models.CharField(max_length=30, blank=True, editable=False)
     # automática: numero + codigo (S01) los pone el sistema; manual: numero queda vacío y codigo es el texto libre de la dueña
     numeracion = models.CharField(max_length=10, choices=Numeracion.choices, default=Numeracion.AUTOMATICA, editable=False)
@@ -65,7 +67,7 @@ class Factura(models.Model):
     class Meta:
         ordering = ['-creada_en', '-id']
         constraints = [
-            models.UniqueConstraint(fields=['categoria', 'numero'], name='factura_numero_unico_por_tienda'),
+            models.UniqueConstraint(fields=['categoria', 'anio', 'numero'], name='factura_numero_unico_por_tienda_y_anio'),
             models.CheckConstraint(condition=Q(total__gte=0), name='factura_total_no_negativo'),
             models.CheckConstraint(condition=Q(subtotal__gte=0), name='factura_subtotal_no_negativo'),
             models.CheckConstraint(condition=Q(envio__gte=0), name='factura_envio_no_negativo'),
@@ -89,6 +91,18 @@ class Factura(models.Model):
 
     def __str__(self):
         return self.codigo or f'Borrador {self.pk}'
+
+    @property
+    def codigo_con_anio(self):
+        """«S01 · 2027» para el detalle y el comprobante (el código solo se repite de un año a otro). Manual: el texto libre."""
+        return f'{self.codigo} · {self.anio}' if self.anio and self.codigo else self.codigo
+
+    @property
+    def codigo_lista(self):
+        """El código en las listas: con el año solo cuando no es el actual (ya van agrupadas por mes)."""
+        if self.anio and self.codigo and self.anio != timezone.localdate().year:
+            return f'{self.codigo} · {self.anio}'
+        return self.codigo
 
     @property
     def es_borrador(self):

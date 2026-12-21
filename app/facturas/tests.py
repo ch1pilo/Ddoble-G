@@ -9,7 +9,7 @@ from django.utils import timezone
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError
 from catalogos.forms import TiendaForm
-from catalogos.models import Categoria, Configuracion, EscalaDescuento, EstadoPedido, FormaPago, PrefijoTelefono, Zona
+from catalogos.models import Categoria, Configuracion, ContadorFactura, EscalaDescuento, EstadoPedido, FormaPago, PrefijoTelefono, Zona
 from clientes.models import Cliente
 from nucleo.pruebas import grupo_con, usuario
 from tasas.models import TasaCambio
@@ -118,7 +118,7 @@ class RestriccionesBDTests(Base):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Factura.objects.create(cliente=self.cliente, categoria=self.shein, tipo='factura', creada_por=self.admin)  # sin número
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Factura.objects.create(cliente=self.cliente, categoria=self.shein, tipo='factura', numero=f.numero, creada_por=self.admin)
+            Factura.objects.create(cliente=self.cliente, categoria=self.shein, tipo='factura', numero=f.numero, anio=f.anio, creada_por=self.admin)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Factura.objects.create(cliente=self.cliente, categoria=self.shein, total=D('-1'), creada_por=self.admin)
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -137,13 +137,12 @@ class ConversionTests(Base):
         a, b = self.emitida(), self.emitida()
         t = self.emitida(categoria=self.temu)
         self.assertEqual((a.numero, a.codigo, b.numero, b.codigo, t.codigo), (1, 'S01', 2, 'S02', 'T01'))
-        self.shein.refresh_from_db()
-        self.assertEqual(self.shein.ultimo_numero, 2)
+        self.assertEqual(ContadorFactura.objects.get(categoria=self.shein, anio=timezone.localdate().year).ultimo_numero, 2)
 
     def test_codigo_con_dos_digitos_minimo_y_pasa_de_99(self):
-        Categoria.objects.filter(pk=self.shein.pk).update(ultimo_numero=8)
+        ContadorFactura.objects.update_or_create(categoria=self.shein, anio=timezone.localdate().year, defaults={'ultimo_numero': 8})
         self.assertEqual(self.emitida().codigo, 'S09')
-        Categoria.objects.filter(pk=self.shein.pk).update(ultimo_numero=98)
+        ContadorFactura.objects.update_or_create(categoria=self.shein, anio=timezone.localdate().year, defaults={'ultimo_numero': 98})
         self.assertEqual(self.emitida().codigo, 'S99')
         self.assertEqual(self.emitida().codigo, 'S100')
 
@@ -180,8 +179,7 @@ class ConversionTests(Base):
             servicios.convertir(self.admin, d)
         d.refresh_from_db()
         self.assertTrue(d.es_borrador)
-        self.shein.refresh_from_db()
-        self.assertEqual(self.shein.ultimo_numero, 0)
+        self.assertFalse(ContadorFactura.objects.filter(categoria=self.shein).exists())
 
     def test_no_se_convierte_dos_veces_ni_un_descartado(self):
         f = self.emitida()
@@ -346,7 +344,7 @@ class TiendasTests(Base):
         self.shein.refresh_from_db()
         self.assertEqual(self.shein.prefijo, 'Q')
 
-    def test_ultimo_numero_no_se_edita_y_prefijo_valido(self):
+    def test_el_contador_no_se_edita_y_prefijo_valido(self):
         self.assertNotIn('ultimo_numero', TiendaForm().fields)
         for malo in ['', '1', 'ABCD', 'S', 'A-']:
             f = TiendaForm({'nombre': 'Nueva', 'prefijo': malo})
@@ -357,7 +355,7 @@ class TiendasTests(Base):
         r = self.client.post('/ajustes/tiendas/nuevo/', {'nombre': 'Zara', 'prefijo': 'z'})
         self.assertEqual(r.status_code, 302)
         z = Categoria.objects.get(nombre='Zara')
-        self.assertEqual((z.prefijo, z.ultimo_numero), ('Z', 0))
+        self.assertEqual((z.prefijo, z.ultimo_del_anio(timezone.localdate().year)), ('Z', 0))
         self.client.post(f'/ajustes/tiendas/{z.pk}/desactivar/', {'motivo': ' '})
         z.refresh_from_db()
         self.assertTrue(z.activo)

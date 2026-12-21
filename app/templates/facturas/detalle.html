@@ -3,10 +3,10 @@
 {% block titulo %}{% if f.es_borrador %}Borrador{% else %}Factura {{ f.codigo }}{% endif %}{% endblock %}
 {% block ancho %} ancho{% endblock %}
 {% block contenido %}
-<header class="barra-sup"><a class="atras" href="{% url 'facturas:lista' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if f.es_borrador %}Borrador{% else %}Factura {{ f.codigo }}{% endif %}</h1></header>
+<header class="barra-sup"><a class="atras" href="{% url 'facturas:lista' %}" aria-label="Volver">{% icono "chevron-left" %}</a><h1>{% if f.es_borrador %}Borrador{% else %}Factura {{ f.codigo_con_anio }}{% endif %}</h1></header>
 <div class="cuerpo-2"><div class="col">
   <div class="tarjeta"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-    <div><div class="cod-grande" style="{% if f.es_borrador %}font-size:34px{% endif %}">{% if f.es_borrador %}Sin número{% else %}{{ f.codigo }}{% endif %}</div>
+    <div><div class="cod-grande" style="{% if f.es_borrador %}font-size:34px{% endif %}">{% if f.es_borrador %}Sin número{% else %}{{ f.codigo_con_anio }}{% endif %}</div>
       <div class="suave" style="margin-top:6px"><span class="tienda-tag">{{ f.categoria.prefijo }}</span> {{ f.categoria.nombre }} · {{ f.fecha|date:"d/m/Y" }}</div></div>
     {% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</div>
     <div class="dato" style="margin-top:12px"><span class="k">Cliente</span><a href="{% url 'clientes:ficha' f.cliente.pk %}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">{{ f.cliente }}</a></div>
