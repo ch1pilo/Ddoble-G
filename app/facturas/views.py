@@ -250,7 +250,7 @@ def _extra_detalle(request, factura):
     opciones = EstadoPedido.objects.filter(activo=True).exclude(pk=actual.pk if actual else None).order_by('orden', 'id')
     puede = (not factura.anulada and u.has_perm('facturas.cambiar_estado') and not (actual and actual.es_final) and opciones.exists())
     return {'historial': factura.historial.select_related('estado_nuevo', 'usuario'), 'puede_estado': puede, 'opciones_estado': opciones,
-            'abonos': factura.abonos.select_related('forma_pago')}
+            'abonos': factura.abonos.select_related('forma_pago', 'registrado_por')}
 
 
 @require_POST
