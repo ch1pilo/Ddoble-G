@@ -19,21 +19,23 @@ def _validar_nombre(nombre, excluir_pk=None):
     return nombre
 
 
-def crear(usuario, nombre, es_final=False):
+def crear(usuario, nombre, es_final=False, cuenta_dias_guardado=False):
     nombre = _validar_nombre(nombre)
     with transaction.atomic():
         orden = (EstadoPedido.objects.aggregate(m=Max('orden'))['m'] or 0) + 1
-        estado = EstadoPedido.objects.create(nombre=nombre, es_final=bool(es_final), orden=orden)
+        estado = EstadoPedido.objects.create(nombre=nombre, es_final=bool(es_final),
+                                             cuenta_dias_guardado=bool(cuenta_dias_guardado) and not bool(es_final), orden=orden)
         bit.registrar(usuario, Bitacora.Accion.CREAR, estado, None, bit.instantanea(estado))
     return estado
 
 
-def editar(usuario, estado, nombre, es_final):
+def editar(usuario, estado, nombre, es_final, cuenta_dias_guardado=False):
     nombre = _validar_nombre(nombre, excluir_pk=estado.pk)
     with transaction.atomic():
         antes = bit.instantanea(estado)
         estado.nombre, estado.es_final = nombre, bool(es_final)
-        estado.save(update_fields=['nombre', 'es_final'])
+        estado.cuenta_dias_guardado = bool(cuenta_dias_guardado) and not estado.es_final
+        estado.save(update_fields=['nombre', 'es_final', 'cuenta_dias_guardado'])
         bit.registrar(usuario, Bitacora.Accion.EDITAR, estado, antes, bit.instantanea(estado))
     return estado
 

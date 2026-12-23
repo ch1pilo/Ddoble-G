@@ -99,7 +99,7 @@ def pagado_vigente(factura):
 
 
 def recalcular_pago(factura, guardar=True):
-    """Único lugar donde se calculan pagado, saldo y estado de pago (suma de abonos vigentes). Nadie los marca a mano."""
+    """Único lugar donde se calculan pagado, saldo, estado de pago y archivado automático (facturas pagadas se archivan)."""
     factura.pagado = pagado_vigente(factura)
     factura.saldo = max(cuantizar(factura.total - factura.pagado), Decimal('0.00'))
     if factura.saldo <= 0:
@@ -108,8 +108,16 @@ def recalcular_pago(factura, guardar=True):
         factura.estado_pago = Factura.EstadoPago.PARCIAL
     else:
         factura.estado_pago = Factura.EstadoPago.PENDIENTE
+    debe_archivar = factura.es_emitida and not factura.anulada and factura.estado_pago == Factura.EstadoPago.PAGADO
+    if debe_archivar:
+        if not factura.archivada:
+            factura.archivada = True
+            factura.archivada_en = timezone.now()
+    else:
+        factura.archivada = False
+        factura.archivada_en = None
     if guardar:
-        factura.save(update_fields=['pagado', 'saldo', 'estado_pago', 'actualizada_en'])
+        factura.save(update_fields=['pagado', 'saldo', 'estado_pago', 'archivada', 'archivada_en', 'actualizada_en'])
     return factura
 
 
@@ -321,6 +329,7 @@ def convertir(usuario, factura, manual=None):
         factura.tasa, factura.tasa_valor = tasa, tasa_valor
         factura.total_bs = total_en_bs(factura.total, tasa_valor)
         factura.estado_pedido = estado
+        factura.disponible_desde = hoy() if estado.cuenta_dias_guardado and not estado.es_final else None
         factura.emitida_en = timezone.now()
         recalcular_pago(factura, guardar=False)
         factura.save()
@@ -348,7 +357,8 @@ def anular(usuario, factura, motivo):
             raise ReglaNegocioError('La factura tiene abonos vigentes: anúlelos primero y luego anule la factura.')
         antes = foto(factura)
         factura.anulada, factura.motivo_anulacion, factura.anulada_en = True, motivo[:255], timezone.now()
-        factura.save(update_fields=['anulada', 'motivo_anulacion', 'anulada_en', 'actualizada_en'])
+        factura.archivada, factura.archivada_en = False, None
+        factura.save(update_fields=['anulada', 'motivo_anulacion', 'anulada_en', 'archivada', 'archivada_en', 'actualizada_en'])
         registrar(usuario, Bitacora.Accion.ANULAR, factura, antes, foto(factura), motivo)
     return factura
 
@@ -369,7 +379,11 @@ def cambiar_estado(usuario, factura, estado, nota=''):
             raise ReglaNegocioError(f'El pedido ya está en «{actual.nombre}», que es un estado final.')
         antes = instantanea(factura)
         factura.estado_pedido = estado
-        factura.save(update_fields=['estado_pedido', 'actualizada_en'])
+        if estado.es_final or not estado.cuenta_dias_guardado:
+            factura.disponible_desde = None
+        elif factura.disponible_desde is None:
+            factura.disponible_desde = hoy()
+        factura.save(update_fields=['estado_pedido', 'disponible_desde', 'actualizada_en'])
         HistorialEstado.objects.create(factura=factura, estado_anterior=actual, estado_nuevo=estado, usuario=usuario,
                                        nota=(nota or '').strip()[:255])
         registrar(usuario, Bitacora.Accion.ESTADO, factura, antes, instantanea(factura), (nota or '').strip())

@@ -84,8 +84,30 @@ def meses_disponibles():
     return vistos
 
 
-def filtrar(params, base=None):
-    """Aplica q, tienda, pedido, pago y mes. Devuelve (queryset, filtros normalizados)."""
+def alertas_guardado():
+    """Resumen de facturas activas (no archivadas ni anuladas) que llevan >= 10 días guardadas listas para entregar."""
+    candidatas = list(emitidas_vigentes().filter(
+        archivada=False, disponible_desde__isnull=False,
+        estado_pedido__cuenta_dias_guardado=True, estado_pedido__es_final=False
+    ).select_related('cliente', 'categoria', 'estado_pedido'))
+    con_alerta = [f for f in candidatas if (f.dias_guardada or 0) >= 10]
+    con_alerta.sort(key=lambda f: (-(f.dias_guardada or 0), f.pk))
+    return {
+        'facturas': con_alerta,
+        'n': len(con_alerta),
+        'd10': sum(1 for f in con_alerta if 10 <= f.dias_guardada < 13),
+        'd13': sum(1 for f in con_alerta if 13 <= f.dias_guardada < 15),
+        'd15': sum(1 for f in con_alerta if f.dias_guardada == 15),
+        'vencidas': sum(1 for f in con_alerta if f.dias_guardada > 15),
+    }
+
+
+def filtrar(params, base=None, ocultar_archivadas=False):
+    """Aplica q, tienda, pedido, pago y mes. Devuelve (queryset, filtros normalizados).
+
+    En la lista principal (`ocultar_archivadas=True`) las facturas pagadas/archivadas no se muestran por defecto,
+    salvo que se elija la pestaña «Archivadas» (`tienda=archivadas`) o el filtro de pago «Pagado» (`pago=pagado`).
+    """
     qs = (base if base is not None else Factura.objects.all()).select_related('cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido')
     qs = qs.exclude(tipo=Factura.Tipo.BORRADOR, anulada=True)  # los borradores descartados no se listan
     f = {'q': (params.get('q') or '').strip(), 'tienda': params.get('tienda') or '', 'pedido': params.get('pedido') or '',
@@ -99,6 +121,8 @@ def filtrar(params, base=None):
         qs = qs.filter(cond)
     if f['tienda'] == 'borradores':
         qs = qs.filter(tipo=Factura.Tipo.BORRADOR)
+    elif f['tienda'] == 'archivadas':
+        qs = qs.filter(tipo=Factura.Tipo.FACTURA, archivada=True)
     elif f['tienda'].isdigit():
         qs = qs.filter(categoria_id=int(f['tienda']))
     else:
@@ -111,6 +135,8 @@ def filtrar(params, base=None):
         qs = qs.filter(tipo=Factura.Tipo.FACTURA, estado_pago=f['pago'])
     else:
         f['pago'] = ''
+    if ocultar_archivadas and f['tienda'] != 'archivadas' and f['pago'] != Factura.EstadoPago.PAGADO:
+        qs = qs.filter(archivada=False)
     m = re.fullmatch(r'(\d{4})-(\d{2})', f['mes'])
     qs = qs.annotate(fecha_orden=fecha_orden())
     if m and 1 <= int(m.group(2)) <= 12:

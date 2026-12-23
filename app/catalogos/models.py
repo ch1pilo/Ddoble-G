@@ -122,6 +122,7 @@ class EstadoPedido(models.Model):
     nombre = models.CharField(max_length=80, unique=True)
     orden = models.PositiveSmallIntegerField(default=1)
     es_final = models.BooleanField('es final', default=False)
+    cuenta_dias_guardado = models.BooleanField('cuenta días guardado (aviso de 15 días)', default=False)
     activo = models.BooleanField(default=True)
     motivo_desactivacion = models.CharField(max_length=255, blank=True)
 

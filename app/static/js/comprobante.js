@@ -11,11 +11,17 @@
 
   function aviso(t) { if (mensaje) { mensaje.textContent = t || ''; } }
   function ocupado(si) { botones.forEach(function (b) { b.disabled = si; }); }
-  function listo() {
+  async function listo() {
     if (!window.htmlToImage) { throw new Error('No se pudo cargar la librería de imágenes. Revise su conexión e intente de nuevo.'); }
-    return document.fonts && document.fonts.ready;  // las tipografías de la marca deben estar cargadas antes de fotografiar la hoja
+    if (document.fonts && document.fonts.ready) { await document.fonts.ready; }
+    var imgs = Array.prototype.slice.call(hoja.querySelectorAll('img'));
+    await Promise.all(imgs.map(function (im) {
+      if (im.decode) { return im.decode().catch(function () {}); }
+      if (im.complete) { return Promise.resolve(); }
+      return new Promise(function (ok) { im.onload = ok; im.onerror = ok; });
+    }));
   }
-  var opciones = { pixelRatio: 2, backgroundColor: '#ffffff' };
+  var opciones = { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: false };
 
   function descargar(url, nombre) {
     var a = document.createElement('a');
@@ -28,9 +34,23 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
-  async function imagen() {
+  var calentado = false;
+  async function capturarPng() {
     await listo();
-    var blob = await window.htmlToImage.toBlob(hoja, opciones);
+    // En Safari/WebKit (iPhone) la primera captura de foreignObject omite imágenes y tipografías recién cargadas:
+    // una pasada previa fuerza al motor a decodificarlas dentro del SVG antes de tomar la imagen definitiva.
+    if (!calentado) {
+      await window.htmlToImage.toPng(hoja, opciones);
+      await window.htmlToImage.toPng(hoja, opciones);
+      calentado = true;
+    }
+    return await window.htmlToImage.toPng(hoja, opciones);
+  }
+
+  async function imagen() {
+    var dataUrl = await capturarPng();
+    var resp = await fetch(dataUrl);
+    var blob = await resp.blob();
     if (!blob) { throw new Error('No se pudo generar la imagen.'); }
     return blob;
   }
@@ -41,9 +61,8 @@
   }
 
   async function bajarPdf() {
-    await listo();
     if (!window.jspdf) { throw new Error('No se pudo cargar la librería de PDF. Revise su conexión e intente de nuevo.'); }
-    var url = await window.htmlToImage.toPng(hoja, opciones);
+    var url = await capturarPng();
     var img = new Image();
     await new Promise(function (ok, mal) { img.onload = ok; img.onerror = mal; img.src = url; });
     var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });

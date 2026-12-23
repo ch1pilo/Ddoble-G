@@ -7,8 +7,8 @@
   <tbody>{% for f in facturas %}<tr>
     <td>{% if f.es_borrador %}<a class="suave" style="font-style:italic" href="{% url 'facturas:detalle' f.pk %}">Borrador</a>{% else %}<a class="cod" href="{% url 'facturas:detalle' f.pk %}">{{ f.codigo_lista }}</a>{% endif %}</td>
     <td>{{ f.cliente }}</td><td>{{ f.categoria.nombre }}</td><td>{{ f.fecha|date:"d/m" }}</td>
-    <td>{% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% endif %}</td>
-    <td>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</td>
+    <td>{% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% if f.aviso_guardado %}<br><span class="etq guardado-{{ f.aviso_guardado.nivel }}" style="margin-top:3px">{{ f.aviso_guardado.etiqueta }}</span>{% endif %}{% endif %}</td>
+    <td>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% if f.archivada %} <span class="etq inactivo">Archivada</span>{% endif %}{% endif %}</td>
     <td class="num"><b>{{ f.total|dolar }}</b></td><td class="num suave">{{ f.bs|bolivar }}</td>
     <td class="num">{% if f.con_saldo %}<b class="vino">{{ f.saldo|dolar }}</b>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
 {% empty %}

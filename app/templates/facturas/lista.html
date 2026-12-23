@@ -4,10 +4,26 @@
 {% block ancho %} ancho{% endblock %}
 {% block contenido %}
 <header class="barra-sup">{% include "_marca.html" %}<h1>Facturas</h1></header>
+{% if puede_ver_por_cobrar %}
 <section class="tarjeta crema por-cobrar d" aria-label="Por cobrar">
   <div><p class="etiqueta" style="margin:0 0 6px">Por cobrar</p><div class="cifra">{{ por_cobrar.total|dolar }}</div>
     <div class="bs">{% if por_cobrar.bs is not None %}{{ por_cobrar.bs|bolivar }}{% else %}Sin tasa registrada{% endif %}</div></div>
   <div class="cuenta">{{ por_cobrar.n }} factura{{ por_cobrar.n|pluralize }}<br>con saldo</div></section>
+{% endif %}
+{% if alertas_guardado.n %}
+<section class="tarjeta alertas-guardado" aria-label="Avisos de guardado">
+  <div style="display:flex;align-items:center;gap:8px;color:var(--vino);font-weight:600">{% icono "alert" 18 %}
+    <span>{{ alertas_guardado.n }} factura{{ alertas_guardado.n|pluralize }} con aviso de guardado (prórroga de 15 días)</span></div>
+  <div class="lista-alerta">
+    {% for fa in alertas_guardado.facturas %}
+    <a class="fila-alerta" href="{% url 'facturas:detalle' fa.pk %}">
+      <span><b>{{ fa.codigo_lista }}</b> · {{ fa.cliente }} <small class="suave">({{ fa.aviso_guardado.mensaje }})</small></span>
+      <span class="etq guardado-{{ fa.aviso_guardado.nivel }}">{{ fa.aviso_guardado.etiqueta }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 <form class="busca" method="get" action="{% url 'facturas:lista' %}" id="form-filtros" role="search"
       hx-get="{% url 'facturas:lista' %}" hx-target="#resultado" hx-swap="innerHTML" hx-push-url="false"
       hx-trigger="input changed delay:250ms from:#q, change from:.filtro">
@@ -17,9 +33,10 @@
   <button type="button" class="btn-icono" data-toggle="filtros" aria-expanded="false" aria-label="Filtros">{% icono "n-ajustes" %}</button>
 </form>
 <div class="chips" role="group" aria-label="Tienda">
-  <a class="chip{% if not filtros.tienda %} activo{% endif %}" href="{% url 'facturas:lista' %}">Todas</a>
+  <a class="chip{% if not filtros.tienda %} activo{% endif %}" href="{% url 'facturas:lista' %}">Activas</a>
   {% for t in tiendas %}<a class="chip{% if filtros.tienda == t.pk|stringformat:'s' %} activo{% endif %}" href="?tienda={{ t.pk }}">{{ t.nombre }}</a>{% endfor %}
   <a class="chip{% if filtros.tienda == 'borradores' %} activo{% endif %}" href="?tienda=borradores">Borradores</a>
+  <a class="chip{% if filtros.tienda == 'archivadas' %} activo{% endif %}" href="?tienda=archivadas">Archivadas{% if archivadas_total %} ({{ archivadas_total }}){% endif %}</a>
 </div>
 <div class="panel oculto" id="filtros">
   <div class="fila-filtros">

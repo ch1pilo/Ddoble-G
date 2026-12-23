@@ -140,3 +140,14 @@ a.item:hover { outline: 1px solid var(--azul); }
 .chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--linea); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--blanco); color: inherit; }
 .chip b { font-weight: 600; }
 .chip.apagado { opacity: .6; }
+
+/* Prórroga de 15 días y alertas de guardado */
+.etq.guardado-normal { background: var(--gris); color: var(--texto-suave); }
+.etq.guardado-medio { background: var(--crema); color: var(--cafe); }
+.etq.guardado-alto { background: var(--vino-claro); color: var(--vino); }
+.etq.guardado-critico { background: var(--vino); color: var(--blanco); }
+.aviso.critico { background: var(--vino-claro); color: var(--vino); }
+.alertas-guardado { margin: 12px 0; border-left: 4px solid var(--vino); }
+.alertas-guardado .lista-alerta { display: grid; gap: 6px; margin-top: 8px; }
+.alertas-guardado .fila-alerta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; padding: 6px 8px; border-radius: 10px; background: var(--gris); }
+.alertas-guardado .fila-alerta:hover { outline: 1px solid var(--cafe); }

@@ -1,7 +1,9 @@
 """Datos de la tienda que salen en el comprobante. Viven en la tabla Configuracion (nunca fijos en el código)."""
+import base64
 import datetime
 import hashlib
 import io
+import mimetypes
 from pathlib import Path
 
 from django.conf import settings
@@ -15,13 +17,26 @@ CLAVES = {'nombre_tienda': 'Doble G Collection', 'telefono_tienda': '', 'rif_tie
           'texto_saldo': 'Monto restante para cuando llegue tu pedido'}
 
 
+def logo_data_url(ruta_relativa):
+    """Data URL base64 del logo en disco para incrustarlo en el comprobante (evita que WebKit/iPhone capture el PDF en blanco)."""
+    if not ruta_relativa:
+        return ''
+    archivo = (Path(settings.MEDIA_ROOT) / ruta_relativa).resolve()
+    raiz = Path(settings.MEDIA_ROOT).resolve()
+    if raiz not in archivo.parents or not archivo.is_file():
+        return ''
+    mime = mimetypes.guess_type(archivo.name)[0] or 'image/webp'
+    return f'data:{mime};base64,{base64.b64encode(archivo.read_bytes()).decode("ascii")}'
+
+
 def datos_tienda():
-    """{'nombre', 'telefono', 'rif', 'direccion', 'logo' (ruta relativa a MEDIA o ''), 'logo_url', 'nota'}."""
+    """{'nombre', 'telefono', 'rif', 'direccion', 'logo' (ruta relativa a MEDIA o ''), 'logo_url', 'logo_data_url', 'nota'}."""
     valores = {c: Configuracion.obtener(c, d) for c, d in CLAVES.items()}
     logo = valores['logo_tienda']
+    logo_url = f'{settings.MEDIA_URL}{logo}' if logo else ''
     return {'nombre': valores['nombre_tienda'], 'telefono': valores['telefono_tienda'], 'rif': valores['rif_tienda'],
             'direccion': valores['direccion_tienda'], 'logo': logo,
-            'logo_url': f'{settings.MEDIA_URL}{logo}' if logo else '', 'nota': valores['nota_pie'],
+            'logo_url': logo_url, 'logo_data_url': logo_data_url(logo) or logo_url, 'nota': valores['nota_pie'],
             'texto_saldo': valores['texto_saldo']}
 
 

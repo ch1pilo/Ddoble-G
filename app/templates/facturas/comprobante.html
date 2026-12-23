@@ -11,7 +11,7 @@
 <div class="hoja" id="hoja-comprobante" data-archivo="{{ archivo }}" data-whatsapp="{{ whatsapp }}" data-texto="{{ texto }}">
   <div class="cabecera">
     <div>
-      {% if tienda.logo_url %}<img src="{{ tienda.logo_url }}" alt="" style="max-height:44px;max-width:150px;display:block">{% else %}<div class="marca">{% include "_logo.html" with tam=36 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}
+      {% if tienda.logo_data_url %}<img src="{{ tienda.logo_data_url }}" alt="" style="max-height:44px;max-width:150px;display:block">{% else %}<div class="marca">{% include "_logo.html" with tam=36 %}<div class="nombre">Doble G<small>collection</small></div></div>{% endif %}
       <div class="tienda" style="margin-top:8px"><b>{{ tienda.nombre }}</b>{% if tienda.direccion %}<br>{{ tienda.direccion }}{% endif %}{% if tienda.telefono %}<br>{{ tienda.telefono }}{% endif %}{% if tienda.rif %}<br>RIF {{ tienda.rif }}{% endif %}</div>
     </div>
     <div class="num-fact">{% if es_cotizacion %}<span class="suave peq">Documento</span><b style="font-size:22px">COTIZACIÓN</b><span class="peq suave">Sin número · {% now "d/m/Y" %}</span>

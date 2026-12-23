@@ -8,7 +8,7 @@
   <div class="tarjeta"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
     <div><div class="cod-grande" style="{% if f.es_borrador %}font-size:34px{% endif %}">{% if f.es_borrador %}Sin número{% else %}{{ f.codigo_con_anio }}{% endif %}</div>
       <div class="suave" style="margin-top:6px"><span class="tienda-tag">{{ f.categoria.prefijo }}</span> {{ f.categoria.nombre }} · {{ f.fecha|date:"d/m/Y" }}</div></div>
-    {% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% if f.archivada %}<span class="etq inactivo">Archivada</span>{% endif %}{% endif %}</div></div>
     <div class="dato" style="margin-top:12px"><span class="k">Cliente</span><a href="{% url 'clientes:ficha' f.cliente.pk %}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">{{ f.cliente }}</a></div>
     <div class="dato"><span class="k">Responsable</span><span>Creada por {{ f.creada_por.get_full_name|default:f.creada_por.username }} · {{ f.creada_en|date:"d/m/Y · H:i" }}</span></div>
     {% if f.numero_compra %}<div class="dato"><span class="k">Compra</span><span>N.º {{ f.numero_compra }} en {{ f.categoria.nombre }}</span></div>{% endif %}
@@ -28,8 +28,13 @@
 </div><div class="col">
   {% if f.es_emitida %}
   <section class="tarjeta"><p class="etiqueta">Estado del pedido</p>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="etq neutra" style="font-size:14px">{{ f.estado_pedido.nombre }}</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="etq neutra" style="font-size:14px">{{ f.estado_pedido.nombre }}</span>{% if f.aviso_guardado %}<span class="etq guardado-{{ f.aviso_guardado.nivel }}">{{ f.aviso_guardado.etiqueta }}</span>{% endif %}</div>
       {% if puede_estado %}<button type="button" class="btn sec chico" data-toggle="estado" aria-expanded="false">Cambiar estado</button>{% endif %}</div>
+    {% if f.aviso_guardado and f.aviso_guardado.mensaje %}
+    <div class="aviso{% if f.aviso_guardado.nivel != 'medio' %} critico{% endif %}" style="margin:10px 0 4px">{% icono "alert" 18 %}<span><b>{{ f.aviso_guardado.mensaje }}</b>{% if f.disponible_desde %}<br><small>Disponible desde el {{ f.disponible_desde|date:"d/m/Y" }}.</small>{% endif %}</span></div>
+    {% elif f.aviso_guardado %}
+    <p class="peq suave" style="margin-top:8px">En prórroga de retiro/envío: <b>día {{ f.aviso_guardado.dias }} de 15</b> (llegó el {{ f.disponible_desde|date:"d/m/Y" }}).</p>
+    {% endif %}
     {% if puede_estado %}<div class="panel oculto" id="estado"><form method="post" action="{% url 'facturas:cambiar_estado' f.pk %}">{% csrf_token %}
       <div class="campo"><label for="nuevo-estado">Nuevo estado</label><select id="nuevo-estado" name="estado">{% for e in opciones_estado %}<option value="{{ e.pk }}">{{ e.nombre }}</option>{% endfor %}</select></div>
       <div class="campo"><label for="nota-estado">Nota (opcional)</label><input type="text" id="nota-estado" name="nota" maxlength="255" placeholder="Ej.: salió de la tienda"></div>

@@ -31,7 +31,8 @@ def _ejecutar(request, accion, mensaje):
 @require_POST
 @permiso_requerido(AJUSTES)
 def nuevo(request):
-    _ejecutar(request, lambda: srv.crear(request.user, request.POST.get('nombre'), request.POST.get('es_final') == 'on'), 'Estado guardado.')
+    _ejecutar(request, lambda: srv.crear(request.user, request.POST.get('nombre'), request.POST.get('es_final') == 'on',
+                                         request.POST.get('cuenta_dias_guardado') == 'on'), 'Estado guardado.')
     return redirect('ajustes:estados')
 
 
@@ -39,7 +40,8 @@ def nuevo(request):
 @permiso_requerido(AJUSTES)
 def editar(request, pk):
     estado = get_object_or_404(EstadoPedido, pk=pk)
-    _ejecutar(request, lambda: srv.editar(request.user, estado, request.POST.get('nombre'), request.POST.get('es_final') == 'on'), 'Cambios guardados.')
+    _ejecutar(request, lambda: srv.editar(request.user, estado, request.POST.get('nombre'), request.POST.get('es_final') == 'on',
+                                          request.POST.get('cuenta_dias_guardado') == 'on'), 'Cambios guardados.')
     return redirect('ajustes:estados')
 
 
