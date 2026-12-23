@@ -8,13 +8,14 @@
 <div class="panel oculto" id="p-nueva" style="margin-bottom:12px"><p class="etiqueta">Nuevo estado</p>
   <form method="post" action="{% url 'ajustes:estado_nuevo' %}">{% csrf_token %}
     <div class="campo"><label for="sn">Nombre</label><input id="sn" name="nombre" placeholder="Ej.: En revisión" maxlength="80" required></div>
+    <label class="fila-int"><span class="interruptor"><input type="checkbox" name="cuenta_dias_guardado"><i></i></span> Cuenta días guardado (aviso a los 10, 13 y 15 días)</label>
     <label class="fila-int"><span class="interruptor"><input type="checkbox" name="es_final"><i></i></span> Es un estado final (el pedido ya no cambia más)</label>
     <p class="peq suave">Se agrega al final de la lista; luego se mueve con las flechas.</p>
     <button class="btn bloque" type="submit">Guardar</button></form></div>
 {% for e in estados %}
 <div class="item{% if not e.activo %} apagado{% endif %}">
   <div class="fila centro"><div><div class="cli grande">{{ e.nombre }}</div>
-    {% if e.activo %}<div class="peq suave">Estado final: {% if e.es_final %}Sí{% else %}No{% endif %}</div>{% else %}<div class="peq suave">Motivo: {{ e.motivo_desactivacion }}</div>{% endif %}</div>
+    {% if e.activo %}<div class="peq suave">Estado final: {% if e.es_final %}Sí{% else %}No{% endif %}{% if e.cuenta_dias_guardado %} · Cuenta 15 días de prórroga{% endif %}</div>{% else %}<div class="peq suave">Motivo: {{ e.motivo_desactivacion }}</div>{% endif %}</div>
     <div class="mover"><span class="tienda-tag ancho">{{ forloop.counter }}</span>
       <form class="en-linea" method="post" action="{% url 'ajustes:estado_mover' e.pk 'arriba' %}">{% csrf_token %}<button class="btn-icono" type="submit" aria-label="Mover arriba"{% if forloop.first %} disabled{% endif %}>{% icono "arriba" 18 %}</button></form>
       <form class="en-linea" method="post" action="{% url 'ajustes:estado_mover' e.pk 'abajo' %}">{% csrf_token %}<button class="btn-icono" type="submit" aria-label="Mover abajo"{% if forloop.last %} disabled{% endif %}>{% icono "abajo" 18 %}</button></form></div></div>
@@ -34,6 +35,7 @@
 <div class="panel oculto" id="e-{{ e.pk }}" style="margin-bottom:8px"><p class="etiqueta">Editar {{ e.nombre }}</p>
   <form method="post" action="{% url 'ajustes:estado_editar' e.pk %}">{% csrf_token %}
     <div class="campo"><label for="en-{{ e.pk }}">Nombre</label><input id="en-{{ e.pk }}" name="nombre" value="{{ e.nombre }}" maxlength="80" required></div>
+    <label class="fila-int"><span class="interruptor"><input type="checkbox" name="cuenta_dias_guardado"{% if e.cuenta_dias_guardado %} checked{% endif %}><i></i></span> Cuenta días guardado (aviso a los 10, 13 y 15 días)</label>
     <label class="fila-int"><span class="interruptor"><input type="checkbox" name="es_final"{% if e.es_final %} checked{% endif %}><i></i></span> Es un estado final (el pedido ya no cambia más)</label>
     <button class="btn bloque" type="submit">Guardar</button></form></div>
 {% endfor %}

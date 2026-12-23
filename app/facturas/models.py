@@ -54,6 +54,11 @@ class Factura(models.Model):
     saldo = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'))
     estado_pago = models.CharField(max_length=10, choices=EstadoPago.choices, default=EstadoPago.PENDIENTE)
     estado_pedido = models.ForeignKey('catalogos.EstadoPedido', null=True, blank=True, on_delete=models.PROTECT, related_name='facturas')
+    # día en que el pedido llegó (pasó por primera vez a un estado que cuenta días guardado); se limpia si pasa a estado final
+    disponible_desde = models.DateField(null=True, blank=True, editable=False)
+
+    archivada = models.BooleanField(default=False)
+    archivada_en = models.DateTimeField(null=True, blank=True)
 
     anulada = models.BooleanField(default=False)
     motivo_anulacion = models.CharField(max_length=255, blank=True)
@@ -79,7 +84,8 @@ class Factura(models.Model):
                 condition=Q(tipo='borrador') | Q(numeracion='automatica', numero__isnull=False) | (Q(numeracion='manual') & ~Q(codigo='')),
                 name='factura_emitida_tiene_numero'),
         ]
-        indexes = [models.Index(fields=['tipo', 'anulada']), models.Index(fields=['cliente', 'categoria'])]
+        indexes = [models.Index(fields=['tipo', 'anulada']), models.Index(fields=['tipo', 'archivada']),
+                   models.Index(fields=['cliente', 'categoria'])]
         permissions = [
             ('convertir_factura', 'Puede convertir un borrador en factura'),
             ('cambiar_estado', 'Puede cambiar el estado del pedido'),
@@ -87,6 +93,7 @@ class Factura(models.Model):
             ('registrar_abono', 'Puede registrar abonos'),
             ('anular_abono', 'Puede anular abonos'),
             ('generar_comprobante', 'Puede generar y compartir comprobantes'),
+            ('ver_total_por_cobrar', 'Puede ver el monto total por cobrar'),
         ]
 
     def __str__(self):
@@ -124,6 +131,34 @@ class Factura(models.Model):
     @property
     def con_saldo(self):
         return self.es_emitida and not self.anulada and self.saldo > 0
+
+    @property
+    def dias_guardada(self):
+        """Día de guardado desde que el pedido llegó (hoy = día 1). None si no está en un estado que cuenta días."""
+        if (not self.es_emitida or self.anulada or not self.disponible_desde
+                or not self.estado_pedido_id or not self.estado_pedido.cuenta_dias_guardado or self.estado_pedido.es_final):
+            return None
+        return max((timezone.localdate() - self.disponible_desde).days + 1, 1)
+
+    @property
+    def aviso_guardado(self):
+        """Información del contador de 15 días y alertas a los 10, 13 y 15 días (o vencida). None si no aplica."""
+        dias = self.dias_guardada
+        if dias is None:
+            return None
+        if dias > 15:
+            return {'dias': dias, 'nivel': 'critico', 'etiqueta': f'Prórroga vencida ({dias} días)',
+                    'mensaje': f'Prórroga vencida: esta factura lleva {dias} días guardada.'}
+        if dias == 15:
+            return {'dias': dias, 'nivel': 'critico', 'etiqueta': 'Día 15/15 · Último día de prórroga',
+                    'mensaje': 'Último día de prórroga: esta factura cumple 15 días guardada.'}
+        if dias >= 13:
+            return {'dias': dias, 'nivel': 'alto', 'etiqueta': f'Día {dias}/15 · {dias} días guardada',
+                    'mensaje': f'Esta factura ya lleva {dias} días guardada.'}
+        if dias >= 10:
+            return {'dias': dias, 'nivel': 'medio', 'etiqueta': f'Día {dias}/15 · {dias} días guardada',
+                    'mensaje': f'Esta factura ya lleva {dias} días guardada.'}
+        return {'dias': dias, 'nivel': 'normal', 'etiqueta': f'Día {dias} de 15', 'mensaje': ''}
 
 
 class ItemFactura(models.Model):

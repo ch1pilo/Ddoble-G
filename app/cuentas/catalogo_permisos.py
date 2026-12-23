@@ -5,7 +5,8 @@ Nunca aparecen permisos delete_*: nada se borra. Los códigos son «app.codename
 MODULOS = [
     ('Clientes', [('clientes.view_cliente', 'Ver'), ('clientes.add_cliente', 'Crear'),
                   ('clientes.change_cliente', 'Editar'), ('clientes.desactivar_cliente', 'Desactivar')]),
-    ('Facturas', [('facturas.view_factura', 'Ver'), ('facturas.add_factura', 'Crear borrador'),
+    ('Facturas', [('facturas.view_factura', 'Ver'), ('facturas.ver_total_por_cobrar', 'Ver monto total por cobrar'),
+                  ('facturas.add_factura', 'Crear borrador'),
                   ('facturas.change_factura', 'Editar'), ('facturas.convertir_factura', 'Convertir en factura'),
                   ('facturas.cambiar_estado', 'Cambiar estado'), ('facturas.anular_factura', 'Anular')]),
     ('Abonos', [('facturas.registrar_abono', 'Registrar'), ('facturas.anular_abono', 'Anular')]),

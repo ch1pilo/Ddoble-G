@@ -53,11 +53,16 @@ def _puede_escribir(request):
 # --- Lista -----------------------------------------------------------------------------------
 @permiso_requerido('facturas.view_factura')
 def lista(request):
-    qs, filtros = consultas.filtrar(request.GET)
+    qs, filtros = consultas.filtrar(request.GET, ocultar_archivadas=True)
     tasa = consultas.tasa_hoy()
     facturas = consultas.anotar(list(qs), tasa)
+    puede_ver_por_cobrar = request.user.has_perm('facturas.ver_total_por_cobrar')
     contexto = {'seccion': 'facturas', 'filtros': filtros, 'grupos': consultas.agrupar_por_mes(facturas), 'total': len(facturas),
-                'por_cobrar': consultas.por_cobrar(tasa=tasa), 'tasa': tasa, **consultas.opciones_filtros()}
+                'puede_ver_por_cobrar': puede_ver_por_cobrar,
+                'por_cobrar': consultas.por_cobrar(tasa=tasa) if puede_ver_por_cobrar else None,
+                'alertas_guardado': consultas.alertas_guardado(),
+                'archivadas_total': Factura.objects.filter(tipo=Factura.Tipo.FACTURA, archivada=True).count(),
+                'tasa': tasa, **consultas.opciones_filtros()}
     if request.headers.get('HX-Request') == 'true' and request.headers.get('HX-Target') == 'resultado':
         return render(request, 'facturas/_resultado.html', contexto)
     return render(request, 'facturas/lista.html', contexto)

@@ -5,8 +5,9 @@
     <span class="monto"><b>{{ f.total|dolar }}</b><small>{{ f.bs|bolivar }}</small></span></div>
   <div class="meta"><span>{{ f.fecha|date:"d/m" }} · {% if f.es_borrador %}Sin facturar{% else %}{{ f.estado_pedido.nombre }}{% endif %}</span>
     {% if f.con_saldo %}<span class="resta">Resta {{ f.saldo|dolar }}</span>{% endif %}</div>
+  {% if f.aviso_guardado %}<div class="meta" style="margin-top:6px"><span class="etq guardado-{{ f.aviso_guardado.nivel }}">{{ f.aviso_guardado.etiqueta }}</span>{% if f.aviso_guardado.mensaje %}<span class="peq vino">{{ f.aviso_guardado.mensaje }}</span>{% endif %}</div>{% endif %}
   <div class="meta" style="margin-top:8px">
-    {% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>
-    {% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% endif %}
+    <span>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>
+    {% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% if f.archivada %} <span class="etq inactivo">Archivada</span>{% endif %}{% endif %}</span>
     {% if not ocultar_cliente %}<span>{{ f.categoria.nombre }}</span>{% endif %}</div>
 </a>
