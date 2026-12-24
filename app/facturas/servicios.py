@@ -13,7 +13,7 @@ from django.utils import timezone
 from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError, instantanea, registrar
 from catalogos.models import Categoria, ContadorFactura, EscalaDescuento, EstadoPedido, FormaPago
-from catalogos.tienda import fecha_corte_numeracion
+from catalogos.tienda import archivar_pagadas_automatico, fecha_corte_numeracion
 from tasas.servicios import tasa_para_fecha, tasa_vigente, valor_escrito
 
 from .models import Abono, Factura, HistorialEstado, ItemFactura
@@ -100,7 +100,11 @@ def pagado_vigente(factura):
 
 
 def recalcular_pago(factura, guardar=True):
-    """Único lugar donde se calculan pagado, saldo, estado de pago y archivado automático (facturas pagadas se archivan)."""
+    """Único lugar donde se calculan pagado, saldo y estado de pago.
+
+    El archivado automático al quedar pagada solo ocurre si `archivar_pagadas_automatico()` está activo;
+    si la factura vuelve a tener saldo, se desarchiva para que no quede oculta con deuda.
+    """
     factura.pagado = pagado_vigente(factura)
     factura.saldo = max(cuantizar(factura.total - factura.pagado), Decimal('0.00'))
     if factura.saldo <= 0:
@@ -109,14 +113,13 @@ def recalcular_pago(factura, guardar=True):
         factura.estado_pago = Factura.EstadoPago.PARCIAL
     else:
         factura.estado_pago = Factura.EstadoPago.PENDIENTE
-    debe_archivar = factura.es_emitida and not factura.anulada and factura.estado_pago == Factura.EstadoPago.PAGADO
-    if debe_archivar:
-        if not factura.archivada:
-            factura.archivada = True
-            factura.archivada_en = timezone.now()
-    else:
-        factura.archivada = False
-        factura.archivada_en = None
+    if not factura.es_emitida or factura.anulada or factura.estado_pago != Factura.EstadoPago.PAGADO:
+        if not factura.es_emitida or factura.anulada or factura.saldo > 0:
+            factura.archivada = False
+            factura.archivada_en = None
+    elif archivar_pagadas_automatico() and not factura.archivada:
+        factura.archivada = True
+        factura.archivada_en = timezone.now()
     if guardar:
         factura.save(update_fields=['pagado', 'saldo', 'estado_pago', 'archivada', 'archivada_en', 'actualizada_en'])
     return factura
@@ -433,6 +436,40 @@ def asignar_vendedora(usuario, factura, vendedora):
         factura.save(update_fields=['asignada_a', 'actualizada_en'])
         nombre = vendedora.get_full_name() or vendedora.username
         registrar(usuario, Bitacora.Accion.EDITAR, factura, antes, instantanea(factura), f'Asignada a {nombre}')
+    return factura
+
+
+def archivar(usuario, factura):
+    """Archiva manualmente una factura aprobada/emitida o pagada (no borrador ni anulada). Permiso `facturas.archivar_factura`."""
+    exigir(usuario, 'facturas.archivar_factura')
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().get(pk=factura.pk)
+        if not factura.es_emitida:
+            raise ReglaNegocioError('Solo se archivan facturas aprobadas (convierta primero el borrador).')
+        if factura.anulada:
+            raise ReglaNegocioError('Una factura anulada no se archiva.')
+        if factura.archivada:
+            return factura
+        antes = instantanea(factura)
+        factura.archivada = True
+        factura.archivada_en = timezone.now()
+        factura.save(update_fields=['archivada', 'archivada_en', 'actualizada_en'])
+        registrar(usuario, Bitacora.Accion.EDITAR, factura, antes, instantanea(factura), 'Factura archivada')
+    return factura
+
+
+def desarchivar(usuario, factura):
+    """Saca una factura del archivo para volver a mostrarla en la lista activa. Permiso `facturas.archivar_factura`."""
+    exigir(usuario, 'facturas.archivar_factura')
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().get(pk=factura.pk)
+        if not factura.archivada:
+            return factura
+        antes = instantanea(factura)
+        factura.archivada = False
+        factura.archivada_en = None
+        factura.save(update_fields=['archivada', 'archivada_en', 'actualizada_en'])
+        registrar(usuario, Bitacora.Accion.EDITAR, factura, antes, instantanea(factura), 'Factura desarchivada')
     return factura
 
 

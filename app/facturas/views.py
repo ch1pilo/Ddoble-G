@@ -248,6 +248,7 @@ def detalle(request, pk):
         'puede_anular': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura'),
         'puede_asignar': puede_asignar,
         'vendedoras': servicios.vendedoras_elegibles(incluir=factura.asignada_a) if puede_asignar else [],
+        'puede_archivar': factura.es_emitida and not factura.anulada and u.has_perm('facturas.archivar_factura'),
         'manual': contexto_manual() if factura.es_borrador else None,
         'puede_abono': factura.con_saldo and u.has_perm('facturas.registrar_abono'),
         'puede_anular_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.anular_abono'),
@@ -322,4 +323,32 @@ def asignar(request, pk):
         messages.success(request, f'Asignada a {nombre}.')
     except ReglaNegocioError as e:
         messages.error(request, str(e))
+    return redirect('facturas:detalle', pk=pk)
+
+
+@require_POST
+@permiso_requerido('facturas.archivar_factura')
+def archivar(request, pk):
+    factura = get_object_or_404(Factura, pk=pk)
+    try:
+        servicios.archivar(request.user, factura)
+        messages.success(request, f'Factura {factura.codigo} archivada.')
+    except ReglaNegocioError as e:
+        messages.error(request, str(e))
+    if request.POST.get('siguiente') == 'lista':
+        return redirect('facturas:lista')
+    return redirect('facturas:detalle', pk=pk)
+
+
+@require_POST
+@permiso_requerido('facturas.archivar_factura')
+def desarchivar(request, pk):
+    factura = get_object_or_404(Factura, pk=pk)
+    try:
+        servicios.desarchivar(request.user, factura)
+        messages.success(request, f'Factura {factura.codigo} restaurada a la lista activa.')
+    except ReglaNegocioError as e:
+        messages.error(request, str(e))
+    if request.POST.get('siguiente') == 'archivadas':
+        return redirect(f"{redirect('facturas:lista').url}?tienda=archivadas")
     return redirect('facturas:detalle', pk=pk)

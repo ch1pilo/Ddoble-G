@@ -67,6 +67,10 @@ class ComprobanteForm(forms.Form):
         widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         help_text='Las facturas con fecha anterior se registran con el número que escribe Georgina; desde esta fecha el sistema numera solo (S01, S02…).')
 
+    archivar_pagadas_automatico = forms.BooleanField(
+        label='Archivar automáticamente al quedar pagadas', required=False,
+        help_text='Si lo desactivas, las facturas pagadas siguen en la lista hasta que las archives manualmente desde la factura.')
+
     LOGO_MAXIMO = 2 * 1024 * 1024
 
     def clean_telefono_tienda(self):
