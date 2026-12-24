@@ -4,6 +4,7 @@ Todo es Decimal (nunca float): montos en $ con 2 decimales, tasa con 4. Cada cam
 """
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
@@ -168,8 +169,26 @@ def _aplicar_totales(factura, items, datos):
         factura.total_bs = total_en_bs(factura.total, factura.tasa_valor)
 
 
+def vendedoras_elegibles(incluir=None):
+    """Usuarios activos (no superusuarios) a quienes se puede asignar una factura o cobro."""
+    User = get_user_model()
+    qs = User.objects.filter(is_active=True, is_superuser=False)
+    if incluir is not None and getattr(incluir, 'pk', None) and not incluir.is_superuser:
+        qs = (qs | User.objects.filter(pk=incluir.pk)).distinct()
+    return list(qs.order_by('first_name', 'last_name', 'username'))
+
+
+def _resolver_asignada(usuario, propuesta):
+    """Determina la vendedora inicial al crear un borrador: si `usuario` tiene `asignar_factura` y eligió una, usa esa; si no, `usuario`."""
+    if propuesta is not None and usuario.has_perm('facturas.asignar_factura'):
+        if not propuesta.is_active:
+            raise ReglaNegocioError('La vendedora elegida está desactivada.')
+        return propuesta
+    return usuario
+
+
 def crear_borrador(usuario, datos):
-    """datos: cliente, categoria, items [{descripcion, cantidad(int), precio_unitario(Decimal)}], descuento_tipo, descuento_valor, envio."""
+    """datos: cliente, categoria, items [{descripcion, cantidad(int), precio_unitario(Decimal)}], descuento_tipo, descuento_valor, envio, asignada_a."""
     exigir(usuario, 'facturas.add_factura')
     cliente, categoria = datos.get('cliente'), datos.get('categoria')
     if cliente is None:
@@ -181,8 +200,9 @@ def crear_borrador(usuario, datos):
     if not categoria.activo:
         raise ReglaNegocioError('La tienda está desactivada.')
     items = validar_items(datos.get('items'))
+    asignada = _resolver_asignada(usuario, datos.get('asignada_a'))
     with transaction.atomic():
-        factura = Factura(cliente=cliente, categoria=categoria, creada_por=usuario)
+        factura = Factura(cliente=cliente, categoria=categoria, creada_por=usuario, asignada_a=asignada)
         _aplicar_totales(factura, items, datos)
         recalcular_pago(factura, guardar=False)
         factura.save()
@@ -213,6 +233,11 @@ def editar(usuario, factura, datos):
                 raise ReglaNegocioError('No se puede cambiar la tienda de una factura emitida.')
         items = validar_items(datos.get('items'))
         antes = foto(factura)
+        if 'asignada_a' in datos and datos['asignada_a'] is not None and usuario.has_perm('facturas.asignar_factura'):
+            nueva_asig = datos['asignada_a']
+            if not nueva_asig.is_active and nueva_asig.pk != factura.asignada_a_id:
+                raise ReglaNegocioError('La vendedora elegida está desactivada.')
+            factura.asignada_a = nueva_asig
         _aplicar_totales(factura, items, datos)
         pagado = pagado_vigente(factura)
         if factura.total < pagado:
@@ -387,6 +412,27 @@ def cambiar_estado(usuario, factura, estado, nota=''):
         HistorialEstado.objects.create(factura=factura, estado_anterior=actual, estado_nuevo=estado, usuario=usuario,
                                        nota=(nota or '').strip()[:255])
         registrar(usuario, Bitacora.Accion.ESTADO, factura, antes, instantanea(factura), (nota or '').strip())
+    return factura
+
+
+def asignar_vendedora(usuario, factura, vendedora):
+    """Reasigna una factura o borrador no anulado a una vendedora activa (permiso `facturas.asignar_factura`), con bitácora."""
+    exigir(usuario, 'facturas.asignar_factura')
+    if vendedora is None:
+        raise ReglaNegocioError('Elija la vendedora a asignar.')
+    if not vendedora.is_active:
+        raise ReglaNegocioError('Esa vendedora está desactivada.')
+    with transaction.atomic():
+        factura = Factura.objects.select_for_update().get(pk=factura.pk)
+        if factura.anulada:
+            raise ReglaNegocioError('Una factura anulada no se puede reasignar.')
+        if factura.asignada_a_id == vendedora.pk:
+            return factura
+        antes = instantanea(factura)
+        factura.asignada_a = vendedora
+        factura.save(update_fields=['asignada_a', 'actualizada_en'])
+        nombre = vendedora.get_full_name() or vendedora.username
+        registrar(usuario, Bitacora.Accion.EDITAR, factura, antes, instantanea(factura), f'Asignada a {nombre}')
     return factura
 
 

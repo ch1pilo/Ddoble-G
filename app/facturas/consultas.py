@@ -2,6 +2,7 @@
 import re
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db.models import Count, DateField, F, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
@@ -102,16 +103,18 @@ def alertas_guardado():
     }
 
 
-def filtrar(params, base=None, ocultar_archivadas=False):
-    """Aplica q, tienda, pedido, pago y mes. Devuelve (queryset, filtros normalizados).
+def filtrar(params, base=None, ocultar_archivadas=False, usuario=None):
+    """Aplica q, tienda, pedido, pago, vendedora y mes. Devuelve (queryset, filtros normalizados).
 
     En la lista principal (`ocultar_archivadas=True`) las facturas pagadas/archivadas no se muestran por defecto,
     salvo que se elija la pestaña «Archivadas» (`tienda=archivadas`) o el filtro de pago «Pagado» (`pago=pagado`).
     """
-    qs = (base if base is not None else Factura.objects.all()).select_related('cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido')
+    qs = (base if base is not None else Factura.objects.all()).select_related(
+        'cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido', 'asignada_a'
+    )
     qs = qs.exclude(tipo=Factura.Tipo.BORRADOR, anulada=True)  # los borradores descartados no se listan
     f = {'q': (params.get('q') or '').strip(), 'tienda': params.get('tienda') or '', 'pedido': params.get('pedido') or '',
-         'pago': params.get('pago') or '', 'mes': params.get('mes') or ''}
+         'pago': params.get('pago') or '', 'vendedora': params.get('vendedora') or '', 'mes': params.get('mes') or ''}
     for termino in f['q'].split():
         digitos = re.sub(r'\D', '', termino) if re.fullmatch(r'[\d+\-]+', termino) else ''  # «T01» es un código, no un teléfono
         cond = (Q(cliente__nombre__icontains=termino) | Q(cliente__apellido__icontains=termino) | Q(codigo__icontains=termino))
@@ -135,6 +138,12 @@ def filtrar(params, base=None, ocultar_archivadas=False):
         qs = qs.filter(tipo=Factura.Tipo.FACTURA, estado_pago=f['pago'])
     else:
         f['pago'] = ''
+    if f['vendedora'] == 'mias' and getattr(usuario, 'pk', None):
+        qs = qs.filter(asignada_a_id=usuario.pk)
+    elif f['vendedora'].isdigit():
+        qs = qs.filter(asignada_a_id=int(f['vendedora']))
+    else:
+        f['vendedora'] = ''
     if ocultar_archivadas and f['tienda'] != 'archivadas' and f['pago'] != Factura.EstadoPago.PAGADO:
         qs = qs.filter(archivada=False)
     m = re.fullmatch(r'(\d{4})-(\d{2})', f['mes'])
@@ -147,9 +156,13 @@ def filtrar(params, base=None, ocultar_archivadas=False):
 
 
 def opciones_filtros():
+    User = get_user_model()
+    vendedoras = list(User.objects.filter(
+        Q(is_active=True, is_superuser=False) | Q(facturas_asignadas__isnull=False)
+    ).exclude(is_superuser=True).distinct().order_by('first_name', 'last_name', 'username'))
     return {'tiendas': Categoria.objects.filter(activo=True).order_by('nombre'),
             'estados': EstadoPedido.objects.filter(activo=True).order_by('orden', 'id'),
-            'pagos': Factura.EstadoPago.choices, 'meses': meses_disponibles()}
+            'pagos': Factura.EstadoPago.choices, 'vendedoras': vendedoras, 'meses': meses_disponibles()}
 
 
 def resumen_cliente(cliente, tasa=None):

@@ -68,6 +68,8 @@ class Factura(models.Model):
     emitida_en = models.DateTimeField(null=True, blank=True)
     actualizada_en = models.DateTimeField(auto_now=True)
     creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    asignada_a = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name='facturas_asignadas', verbose_name='vendedora asignada')
 
     class Meta:
         ordering = ['-creada_en', '-id']
@@ -85,7 +87,7 @@ class Factura(models.Model):
                 name='factura_emitida_tiene_numero'),
         ]
         indexes = [models.Index(fields=['tipo', 'anulada']), models.Index(fields=['tipo', 'archivada']),
-                   models.Index(fields=['cliente', 'categoria'])]
+                   models.Index(fields=['cliente', 'categoria']), models.Index(fields=['asignada_a'])]
         permissions = [
             ('convertir_factura', 'Puede convertir un borrador en factura'),
             ('cambiar_estado', 'Puede cambiar el estado del pedido'),
@@ -94,6 +96,7 @@ class Factura(models.Model):
             ('anular_abono', 'Puede anular abonos'),
             ('generar_comprobante', 'Puede generar y compartir comprobantes'),
             ('ver_total_por_cobrar', 'Puede ver el monto total por cobrar'),
+            ('asignar_factura', 'Puede asignar facturas y cobros a vendedoras'),
         ]
 
     def __str__(self):
@@ -131,6 +134,12 @@ class Factura(models.Model):
     @property
     def con_saldo(self):
         return self.es_emitida and not self.anulada and self.saldo > 0
+
+    @property
+    def nombre_asignada(self):
+        if not self.asignada_a_id:
+            return ''
+        return self.asignada_a.get_full_name() or self.asignada_a.username
 
     @property
     def dias_guardada(self):

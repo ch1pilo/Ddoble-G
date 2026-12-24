@@ -9,5 +9,5 @@
   <div class="meta" style="margin-top:8px">
     <span>{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>
     {% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% if f.archivada %} <span class="etq inactivo">Archivada</span>{% endif %}{% endif %}</span>
-    {% if not ocultar_cliente %}<span>{{ f.categoria.nombre }}</span>{% endif %}</div>
+    <span>{% if f.nombre_asignada %}<span class="suave">{{ f.nombre_asignada }}</span>{% if not ocultar_cliente %} · {% endif %}{% endif %}{% if not ocultar_cliente %}{{ f.categoria.nombre }}{% endif %}</span></div>
 </a>

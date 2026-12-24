@@ -17,6 +17,7 @@ urlpatterns = [
     path('<int:pk>/convertir/', views.convertir, name='convertir'),
     path('<int:pk>/anular/', views.anular, name='anular'),
     path('<int:pk>/estado/', views.cambiar_estado, name='cambiar_estado'),
+    path('<int:pk>/asignar/', views.asignar, name='asignar'),
     path('<int:pk>/comprobante/', views_comprobante.ver, name='comprobante'),
     path('<int:pk>/abono/', views_abonos.abono, name='abono'),
     path('<int:pk>/abono/vista/', views_abonos.abono_vista, name='abono_vista'),
