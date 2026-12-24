@@ -38,32 +38,54 @@ class ArchivarFacturasPagadasTests(Base):
         return servicios.registrar_abono(self.admin, factura, {
             'moneda': 'USD', 'monto': factura.saldo, 'forma_pago': self.zelle, 'referencia': '9999'})
 
-    def test_al_quedar_pagada_se_archiva_y_sale_de_la_lista_principal(self):
+    def test_por_defecto_georgina_decide_cuales_facturas_aprobadas_o_pagadas_archivar(self):
+        # 1) Al pagar sin el interruptor automático, sigue visible hasta que Georgina decida archivarla
+        self.pagar_completa(self.f_pagada)
+        self.f_pagada.refresh_from_db()
+        self.assertFalse(self.f_pagada.archivada)
+
+        # 2) Georgina puede archivar tanto una factura pagada como una factura aprobada/emitida con saldo
+        r_post = self.client.post(reverse('facturas:archivar', args=[self.f_pagada.pk]))
+        self.assertRedirects(r_post, reverse('facturas:detalle', args=[self.f_pagada.pk]))
+        self.f_pagada.refresh_from_db()
+        self.assertTrue(self.f_pagada.archivada)
+
+        # También puede archivar una factura aprobada (emitida) aunque no esté pagada del todo
+        self.client.post(reverse('facturas:archivar', args=[self.f_activa.pk]))
+        self.f_activa.refresh_from_db()
+        self.assertTrue(self.f_activa.archivada)
+
+        # Y puede desarchivar cualquiera cuando quiera volver a verla en Activas
+        self.client.post(reverse('facturas:desarchivar', args=[self.f_activa.pk]))
+        self.f_activa.refresh_from_db()
+        self.assertFalse(self.f_activa.archivada)
+
+        r = self.client.get(reverse('facturas:lista'))
+        self.assertEqual([f.codigo for _, fs in r.context['grupos'] for f in fs], [self.f_activa.codigo])
+
+        r_arch = self.client.get(reverse('facturas:lista'), {'tienda': 'archivadas'})
+        self.assertEqual([f.codigo for _, fs in r_arch.context['grupos'] for f in fs], [self.f_pagada.codigo])
+
+        # Un borrador sin aprobar no se puede archivar, y una empleada sin permiso recibe 403
+        borr = self.borrador()
+        self.client.post(reverse('facturas:archivar', args=[borr.pk]))
+        borr.refresh_from_db()
+        self.assertFalse(borr.archivada)
+
+        empleada = usuario('emp_sin_arch', grupo_con('SinArchivar', 'facturas.view_factura'))
+        self.client.force_login(empleada)
+        self.assertEqual(self.client.post(reverse('facturas:archivar', args=[self.f_activa.pk])).status_code, 403)
+
+    def test_con_interruptor_automatico_activo_se_archiva_sola_al_pagarse(self):
+        Configuracion.objects.update_or_create(clave='archivar_pagadas_automatico', defaults={'valor': '1'})
         ab = self.pagar_completa(self.f_pagada)
         self.f_pagada.refresh_from_db()
         self.assertTrue(self.f_pagada.archivada)
-        self.assertIsNotNone(self.f_pagada.archivada_en)
-
-        r = self.client.get(reverse('facturas:lista'))
-        codigos = [f.codigo for _, fs in r.context['grupos'] for f in fs]
-        self.assertEqual(codigos, [self.f_activa.codigo])
-
-        # Sigue guardada y consultable en la pestaña Archivadas y con filtro Pagado
-        r_arch = self.client.get(reverse('facturas:lista'), {'tienda': 'archivadas'})
-        codigos_arch = [f.codigo for _, fs in r_arch.context['grupos'] for f in fs]
-        self.assertEqual(codigos_arch, [self.f_pagada.codigo])
-
-        r_pago = self.client.get(reverse('facturas:lista'), {'pago': 'pagado'})
-        codigos_pago = [f.codigo for _, fs in r_pago.context['grupos'] for f in fs]
-        self.assertEqual(codigos_pago, [self.f_pagada.codigo])
 
         # Si se anula el abono y vuelve a tener saldo, se desarchiva sola
         servicios.anular_abono(self.admin, ab, 'error de monto')
         self.f_pagada.refresh_from_db()
         self.assertFalse(self.f_pagada.archivada)
-        r2 = self.client.get(reverse('facturas:lista'))
-        codigos2 = sorted(f.codigo for _, fs in r2.context['grupos'] for f in fs)
-        self.assertEqual(codigos2, sorted([self.f_activa.codigo, self.f_pagada.codigo]))
 
     def test_en_la_ficha_del_cliente_sigue_apareciendo_su_historial(self):
         self.pagar_completa(self.f_pagada)

@@ -17,6 +17,11 @@ CLAVES = {'nombre_tienda': 'Doble G Collection', 'telefono_tienda': '', 'rif_tie
           'texto_saldo': 'Monto restante para cuando llegue tu pedido'}
 
 
+def archivar_pagadas_automatico():
+    """Si está activo ('1'), las facturas pasan a archivadas solas al quedar pagadas; si es '0', Georgina decide cuáles archivar."""
+    return Configuracion.obtener('archivar_pagadas_automatico', '0') == '1'
+
+
 def logo_data_url(ruta_relativa):
     """Data URL base64 del logo en disco para incrustarlo en el comprobante (evita que WebKit/iPhone capture el PDF en blanco)."""
     if not ruta_relativa:

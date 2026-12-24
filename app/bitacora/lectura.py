@@ -51,9 +51,9 @@ ETIQUETAS = {'nombre': 'Nombre', 'apellido': 'Apellido', 'numero': 'Número', 'p
              'envio': 'Envío', 'subtotal': 'Subtotal', 'porcentaje': 'Porcentaje', 'desde_compra': 'Desde la compra', 'tipo': 'Tipo',
              'orden': 'Orden', 'es_final': 'Es final', 'grupos': 'Grupos', 'permisos': 'Permisos', 'username': 'Usuario',
              'descuento_tipo': 'Tipo de descuento', 'motivo_desactivacion': 'Motivo de la desactivación',
-             'asignada_a_id': 'Vendedora asignada', 'cuenta_dias_guardado': 'Cuenta días guardado'}
+             'asignada_a_id': 'Vendedora asignada', 'cuenta_dias_guardado': 'Cuenta días guardado', 'archivada': 'Archivada'}
 # campos que son consecuencia de otros o puro ruido: no se muestran como «cambio»
-IGNORADOS = {'id', 'actualizada_en', 'creada_en', 'creado_en', 'emitida_en', 'anulada_en', 'archivada_en', 'archivada',
+IGNORADOS = {'id', 'actualizada_en', 'creada_en', 'creado_en', 'emitida_en', 'anulada_en', 'archivada_en',
              'disponible_desde', 'last_login', 'date_joined', 'password',
              'pagado', 'saldo', 'estado_pago', 'descuento_monto', 'total_bs', 'items', 'tasa_valor', 'tasa_id', 'creada_por_id',
              'registrado_por_id', 'consultada', 'is_staff', 'is_superuser', 'numero_compra', 'ultimo_numero', 'motivo_anulacion',

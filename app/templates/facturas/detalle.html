@@ -69,6 +69,13 @@
     {% if puede_abono %}<a class="btn bloque" href="{% url 'facturas:abono' f.pk %}">{% icono "n-mas" 18 %} Registrar abono</a>{% endif %}
     {% if puede_comprobante %}<a class="btn sec bloque" href="{% url 'facturas:comprobante' f.pk %}">{% icono "n-facturas" 18 %} {% if f.es_borrador %}Cotización{% else %}Comprobante{% endif %}</a>{% endif %}
     {% if puede_editar %}<a class="btn sec bloque" href="{% url 'facturas:editar' f.pk %}">{% icono "pencil" 18 %} Editar</a>{% endif %}
+    {% if puede_archivar %}
+      {% if f.archivada %}
+      <form method="post" action="{% url 'facturas:desarchivar' f.pk %}">{% csrf_token %}<button class="btn sec bloque" type="submit">{% icono "archivar" 18 %} Desarchivar factura</button></form>
+      {% else %}
+      <form method="post" action="{% url 'facturas:archivar' f.pk %}">{% csrf_token %}<button class="btn sec bloque" type="submit">{% icono "archivar" 18 %} Archivar factura</button></form>
+      {% endif %}
+    {% endif %}
     {% if puede_anular %}
     <details class="motivo"><summary class="btn peligro bloque">{% icono "anular" 18 %} {% if f.es_borrador %}Descartar borrador{% else %}Anular factura{% endif %}</summary>
       <form method="post" action="{% url 'facturas:anular' f.pk %}">{% csrf_token %}

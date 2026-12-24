@@ -6,15 +6,18 @@
 <p class="peq suave" style="margin-bottom:10px">Estos datos salen en el comprobante que se envía al cliente.</p>
 <form method="post" enctype="multipart/form-data">{% csrf_token %}
 <section class="tarjeta"><p class="etiqueta">Lo que sale en el comprobante</p>
-  {% for campo in form %}{% if campo.name == 'numeracion_automatica_desde' %}{% elif campo.name == 'logo' %}
+  {% for campo in form %}{% if campo.name == 'numeracion_automatica_desde' or campo.name == 'archivar_pagadas_automatico' %}{% elif campo.name == 'logo' %}
   <div class="campo{% if campo.errors %} con-error{% endif %}"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
     <div class="logo-actual"><span class="logo-vista">{% if tienda.logo_url %}<img src="{{ tienda.logo_url }}" alt="Logo actual" style="max-width:100px;max-height:56px;display:block">{% else %}{% include "_logo.html" with tam=44 %}{% endif %}</span>
       <div style="min-width:0">{{ campo }}<p class="peq suave" style="margin-top:4px">{{ campo.help_text }}</p></div></div>
     {% for e in campo.errors %}<p class="error">{{ e }}</p>{% endfor %}</div>
   {% else %}{% include "_campo.html" %}{% endif %}{% endfor %}
 </section>
-<section class="tarjeta"><p class="etiqueta">Numeración de facturas</p>
-  {% for campo in form %}{% if campo.name == 'numeracion_automatica_desde' %}{% include "_campo.html" %}{% endif %}{% endfor %}
+<section class="tarjeta"><p class="etiqueta">Numeración y archivo de facturas</p>
+  {% for campo in form %}{% if campo.name == 'numeracion_automatica_desde' %}{% include "_campo.html" %}
+  {% elif campo.name == 'archivar_pagadas_automatico' %}
+  <label class="fila-int" style="margin-top:10px"><span class="interruptor">{{ campo }}<i></i></span> <span><b>{{ campo.label }}</b><br><small class="suave">{{ campo.help_text }}</small></span></label>
+  {% endif %}{% endfor %}
 </section>
 <div class="btns"><button class="btn bloque" type="submit">Guardar</button></div>
 </form>

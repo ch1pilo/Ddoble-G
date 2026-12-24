@@ -97,6 +97,7 @@ class Factura(models.Model):
             ('generar_comprobante', 'Puede generar y compartir comprobantes'),
             ('ver_total_por_cobrar', 'Puede ver el monto total por cobrar'),
             ('asignar_factura', 'Puede asignar facturas y cobros a vendedoras'),
+            ('archivar_factura', 'Puede archivar y desarchivar facturas'),
         ]
 
     def __str__(self):
