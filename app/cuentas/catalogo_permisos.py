@@ -6,6 +6,7 @@ MODULOS = [
     ('Clientes', [('clientes.view_cliente', 'Ver'), ('clientes.add_cliente', 'Crear'),
                   ('clientes.change_cliente', 'Editar'), ('clientes.desactivar_cliente', 'Desactivar')]),
     ('Facturas', [('facturas.view_factura', 'Ver'), ('facturas.ver_total_por_cobrar', 'Ver monto total por cobrar'),
+                  ('facturas.asignar_factura', 'Asignar a vendedora'),
                   ('facturas.add_factura', 'Crear borrador'),
                   ('facturas.change_factura', 'Editar'), ('facturas.convertir_factura', 'Convertir en factura'),
                   ('facturas.cambiar_estado', 'Cambiar estado'), ('facturas.anular_factura', 'Anular')]),

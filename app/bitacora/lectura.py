@@ -50,9 +50,11 @@ ETIQUETAS = {'nombre': 'Nombre', 'apellido': 'Apellido', 'numero': 'Número', 'p
              'modalidad': 'Modalidad', 'codigo': 'Código', 'valor': 'Valor', 'total': 'Total', 'descuento_valor': 'Descuento',
              'envio': 'Envío', 'subtotal': 'Subtotal', 'porcentaje': 'Porcentaje', 'desde_compra': 'Desde la compra', 'tipo': 'Tipo',
              'orden': 'Orden', 'es_final': 'Es final', 'grupos': 'Grupos', 'permisos': 'Permisos', 'username': 'Usuario',
-             'descuento_tipo': 'Tipo de descuento', 'motivo_desactivacion': 'Motivo de la desactivación'}
+             'descuento_tipo': 'Tipo de descuento', 'motivo_desactivacion': 'Motivo de la desactivación',
+             'asignada_a_id': 'Vendedora asignada', 'cuenta_dias_guardado': 'Cuenta días guardado'}
 # campos que son consecuencia de otros o puro ruido: no se muestran como «cambio»
-IGNORADOS = {'id', 'actualizada_en', 'creada_en', 'creado_en', 'emitida_en', 'anulada_en', 'last_login', 'date_joined', 'password',
+IGNORADOS = {'id', 'actualizada_en', 'creada_en', 'creado_en', 'emitida_en', 'anulada_en', 'archivada_en', 'archivada',
+             'disponible_desde', 'last_login', 'date_joined', 'password',
              'pagado', 'saldo', 'estado_pago', 'descuento_monto', 'total_bs', 'items', 'tasa_valor', 'tasa_id', 'creada_por_id',
              'registrado_por_id', 'consultada', 'is_staff', 'is_superuser', 'numero_compra', 'ultimo_numero', 'motivo_anulacion',
              'anulada', 'anulado'}
@@ -82,8 +84,10 @@ class Resolutor:
     """Convierte ids guardados en la foto (estado, zona, prefijo…) en nombres, con una consulta por tabla."""
 
     def __init__(self, entradas):
+        from django.contrib.auth import get_user_model
         from catalogos.models import FormaPago, EstadoPedido, Pais, PrefijoTelefono, Zona, Categoria
         from facturas.models import Factura
+        User = get_user_model()
         self._mapas = {
             'estado_pedido_id': {o.pk: o.nombre for o in EstadoPedido.objects.all()},
             'zona_id': {o.pk: o.nombre for o in Zona.objects.all()},
@@ -91,6 +95,7 @@ class Resolutor:
             'forma_pago_id': {o.pk: o.nombre for o in FormaPago.objects.all()},
             'pais_id': {o.pk: o.nombre for o in Pais.objects.all()},
             'categoria_id': {o.pk: o.nombre for o in Categoria.objects.all()},
+            'asignada_a_id': {u.pk: (u.get_full_name() or u.username) for u in User.objects.all()},
         }
         ids = set()
         for e in entradas:

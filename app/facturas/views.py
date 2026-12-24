@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q, Value
@@ -53,7 +54,7 @@ def _puede_escribir(request):
 # --- Lista -----------------------------------------------------------------------------------
 @permiso_requerido('facturas.view_factura')
 def lista(request):
-    qs, filtros = consultas.filtrar(request.GET, ocultar_archivadas=True)
+    qs, filtros = consultas.filtrar(request.GET, ocultar_archivadas=True, usuario=request.user)
     tasa = consultas.tasa_hoy()
     facturas = consultas.anotar(list(qs), tasa)
     puede_ver_por_cobrar = request.user.has_perm('facturas.ver_total_por_cobrar')
@@ -69,7 +70,7 @@ def lista(request):
 
 
 # --- Formulario (nueva / editar) ----------------------------------------------------------------
-def _contexto_form(raw, factura=None, errores=None):
+def _contexto_form(raw, factura=None, errores=None, usuario=None):
     tiendas = list(Categoria.objects.filter(activo=True).order_by('id'))
     cliente = Cliente.objects.select_related('prefijo_telefono__pais', 'zona').filter(pk=raw['cliente']).first() if raw['cliente'] else None
     categoria = next((c for c in tiendas if c.pk == raw['categoria']), None)
@@ -80,8 +81,11 @@ def _contexto_form(raw, factura=None, errores=None):
     elif categoria is None and tiendas:
         categoria = tiendas[0]
         raw['categoria'] = categoria.pk
+    puede_asignar = bool(usuario and usuario.is_authenticated and usuario.has_perm('facturas.asignar_factura'))
+    vendedoras = servicios.vendedoras_elegibles(incluir=factura.asignada_a if factura else usuario) if puede_asignar else []
     return {'seccion': 'facturas', 'raw': raw, 'factura': factura, 'errores': errores or [], 'cliente': cliente, 'categoria': categoria,
-            'tiendas': tiendas, **_dinamico(raw, cliente, categoria, factura), 'bloqueado': bool(factura and factura.es_emitida),
+            'tiendas': tiendas, 'puede_asignar': puede_asignar, 'vendedoras': vendedoras,
+            **_dinamico(raw, cliente, categoria, factura), 'bloqueado': bool(factura and factura.es_emitida),
             'manual': contexto_manual(raw.get('codigo_manual', ''), raw.get('fecha_factura', ''), raw.get('tasa_manual', ''))}
 
 
@@ -139,18 +143,19 @@ def _formulario(request, factura):
         if factura is not None:
             raw = forms.desde_factura(factura)
         else:
-            raw = {'cliente': None, 'categoria': None, 'lineas': [dict(LINEA_VACIA)], 'descuento_tipo': Factura.DescuentoTipo.PORCENTAJE,
+            raw = {'cliente': None, 'categoria': None, 'asignada_a': request.user.pk,
+                   'lineas': [dict(LINEA_VACIA)], 'descuento_tipo': Factura.DescuentoTipo.PORCENTAJE,
                    'descuento_valor': '', 'envio': ''}
             cid = request.GET.get('cliente')
             if cid and cid.isdigit() and Cliente.objects.filter(pk=cid, activo=True).exists():
                 raw['cliente'] = int(cid)
-    return render(request, 'facturas/form.html', _contexto_form(raw, factura, errores))
+    return render(request, 'facturas/form.html', _contexto_form(raw, factura, errores, usuario=request.user))
 
 
 def _fragmento(request, plantilla, raw, extra=None):
     pk = request.POST.get('factura', '')
-    factura = Factura.objects.select_related('categoria', 'cliente').filter(pk=pk).first() if pk.isdigit() else None
-    contexto = _contexto_form(raw, factura)
+    factura = Factura.objects.select_related('categoria', 'cliente', 'asignada_a').filter(pk=pk).first() if pk.isdigit() else None
+    contexto = _contexto_form(raw, factura, usuario=request.user)
     contexto.update(extra or {})
     contexto['oob'] = True
     return render(request, plantilla, contexto)
@@ -229,15 +234,20 @@ def manual_campos(request):
 # --- Detalle y acciones -----------------------------------------------------------------------
 @permiso_requerido('facturas.view_factura')
 def detalle(request, pk):
-    factura = get_object_or_404(Factura.objects.select_related('cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido', 'creada_por'), pk=pk)
+    factura = get_object_or_404(Factura.objects.select_related(
+        'cliente__prefijo_telefono__pais', 'categoria', 'estado_pedido', 'creada_por', 'asignada_a'
+    ), pk=pk)
     tasa = consultas.tasa_hoy()
     consultas.anotar([factura], tasa)
     u = request.user
+    puede_asignar = not factura.anulada and u.has_perm('facturas.asignar_factura')
     contexto = {
         'seccion': 'facturas', 'f': factura, 'items': factura.items.all(), 'tasa': tasa,
         'puede_editar': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.change_factura'),
         'puede_convertir': factura.es_borrador and not factura.anulada and u.has_perm('facturas.convertir_factura'),
         'puede_anular': not factura.anulada and u.has_perm('facturas.add_factura' if factura.es_borrador else 'facturas.anular_factura'),
+        'puede_asignar': puede_asignar,
+        'vendedoras': servicios.vendedoras_elegibles(incluir=factura.asignada_a) if puede_asignar else [],
         'manual': contexto_manual() if factura.es_borrador else None,
         'puede_abono': factura.con_saldo and u.has_perm('facturas.registrar_abono'),
         'puede_anular_abono': factura.es_emitida and not factura.anulada and u.has_perm('facturas.anular_abono'),
@@ -294,6 +304,22 @@ def anular(request, pk):
     try:
         servicios.anular(request.user, factura, request.POST.get('motivo'))
         messages.success(request, 'Borrador descartado.' if factura.es_borrador else f'Factura {factura.codigo} anulada.')
+    except ReglaNegocioError as e:
+        messages.error(request, str(e))
+    return redirect('facturas:detalle', pk=pk)
+
+
+@require_POST
+@permiso_requerido('facturas.asignar_factura')
+def asignar(request, pk):
+    factura = get_object_or_404(Factura, pk=pk)
+    ident = request.POST.get('vendedora', '')
+    User = get_user_model()
+    vendedora = User.objects.filter(pk=int(ident)).first() if ident.isdigit() else None
+    try:
+        servicios.asignar_vendedora(request.user, factura, vendedora)
+        nombre = vendedora.get_full_name() or vendedora.username
+        messages.success(request, f'Asignada a {nombre}.')
     except ReglaNegocioError as e:
         messages.error(request, str(e))
     return redirect('facturas:detalle', pk=pk)

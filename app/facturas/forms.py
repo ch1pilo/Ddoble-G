@@ -3,6 +3,8 @@ import datetime
 from decimal import Decimal, InvalidOperation
 from itertools import zip_longest
 
+from django.contrib.auth import get_user_model
+
 from bitacora.servicios import ReglaNegocioError
 from catalogos.models import Categoria
 from clientes.models import Cliente
@@ -59,6 +61,7 @@ def leer_post(post):
               for d, c, p in zip_longest(post.getlist('desc'), post.getlist('cant'), post.getlist('precio'), fillvalue='')]
     tipo = post.get('descuento_tipo')
     return {'cliente': _entero(post.get('cliente')), 'categoria': _entero(post.get('categoria')),
+            'asignada_a': _entero(post.get('asignada_a')),
             'lineas': lineas or [{'descripcion': '', 'cantidad': '1', 'precio': ''}],
             'descuento_tipo': tipo if tipo in Factura.DescuentoTipo.values else Factura.DescuentoTipo.PORCENTAJE,
             'descuento_valor': post.get('descuento_valor', ''), 'envio': post.get('envio', ''),
@@ -68,6 +71,7 @@ def leer_post(post):
 def desde_factura(factura):
     """Valores crudos de una factura existente, para editarla."""
     return {'cliente': factura.cliente_id, 'categoria': factura.categoria_id,
+            'asignada_a': factura.asignada_a_id,
             'lineas': [{'descripcion': i.descripcion, 'cantidad': str(i.cantidad),
                         'precio': str(i.precio_unitario).replace('.', ',')} for i in factura.items.all()]
             or [{'descripcion': '', 'cantidad': '1', 'precio': ''}],
@@ -88,8 +92,10 @@ def a_datos(raw):
         if precio is None:
             raise ReglaNegocioError(f'Artículo {i}: escriba el precio.')
         items.append({'descripcion': l['descripcion'], 'cantidad': cantidad, 'precio_unitario': precio})
+    User = get_user_model()
     return {'cliente': Cliente.objects.filter(pk=raw['cliente']).first() if raw['cliente'] else None,
             'categoria': Categoria.objects.filter(pk=raw['categoria']).first() if raw['categoria'] else None,
+            'asignada_a': User.objects.filter(pk=raw.get('asignada_a')).first() if raw.get('asignada_a') else None,
             'items': items, 'descuento_tipo': raw['descuento_tipo'],
             'descuento_valor': decimal_es(raw['descuento_valor']) or Decimal('0'),
             'envio': decimal_es(raw['envio']) or Decimal('0')}

@@ -29,6 +29,12 @@
       </div></div>
     {% endif %}
     <div id="aviso-descuento">{% include "facturas/_aviso.html" %}</div>
+    {% if puede_asignar and vendedoras %}
+    <div class="campo" style="margin-top:14px"><label for="asignada_a">Vendedora asignada (factura y cobro)</label>
+      <select id="asignada_a" name="asignada_a">
+        {% for v in vendedoras %}<option value="{{ v.pk }}"{% if raw.asignada_a == v.pk %} selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
   </section>
 
   <section class="tarjeta"><p class="etiqueta">Artículos</p>

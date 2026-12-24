@@ -39,7 +39,10 @@
   <a class="chip{% if filtros.tienda == 'archivadas' %} activo{% endif %}" href="?tienda=archivadas">Archivadas{% if archivadas_total %} ({{ archivadas_total }}){% endif %}</a>
 </div>
 <div class="panel oculto" id="filtros">
-  <div class="fila-filtros">
+  <div class="fila-filtros c4">
+  <div class="campo"><label for="vendedora">Vendedora</label><select id="vendedora" name="vendedora" class="filtro" form="form-filtros"><option value="">Todas</option>
+    <option value="mias"{% if filtros.vendedora == 'mias' %} selected{% endif %}>Mis facturas</option>
+    {% for u in vendedoras %}<option value="{{ u.pk }}"{% if filtros.vendedora == u.pk|stringformat:'s' %} selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
   <div class="campo"><label for="pedido">Estado del pedido</label><select id="pedido" name="pedido" class="filtro" form="form-filtros"><option value="">Todos</option>
     {% for e in estados %}<option value="{{ e.pk }}"{% if filtros.pedido == e.pk|stringformat:'s' %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
   <div class="campo"><label for="pago">Estado de pago</label><select id="pago" name="pago" class="filtro" form="form-filtros"><option value="">Todos</option>

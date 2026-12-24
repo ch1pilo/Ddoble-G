@@ -10,7 +10,12 @@
       <div class="suave" style="margin-top:6px"><span class="tienda-tag">{{ f.categoria.prefijo }}</span> {{ f.categoria.nombre }} · {{ f.fecha|date:"d/m/Y" }}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">{% if f.anulada %}<span class="etq anulada">Anulada</span>{% elif f.es_borrador %}<span class="etq borrador">Borrador</span>{% else %}<span class="etq {{ f.estado_pago }}">{{ f.get_estado_pago_display }}</span>{% if f.archivada %}<span class="etq inactivo">Archivada</span>{% endif %}{% endif %}</div></div>
     <div class="dato" style="margin-top:12px"><span class="k">Cliente</span><a href="{% url 'clientes:ficha' f.cliente.pk %}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px">{{ f.cliente }}</a></div>
-    <div class="dato"><span class="k">Responsable</span><span>Creada por {{ f.creada_por.get_full_name|default:f.creada_por.username }} · {{ f.creada_en|date:"d/m/Y · H:i" }}</span></div>
+    <div class="dato"><span class="k">Asignada</span><span style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>{{ f.nombre_asignada|default:"Sin asignar" }}</b>{% if puede_asignar %}<button type="button" class="btn sec chico" data-toggle="panel-asignar" aria-expanded="false">Asignar</button>{% endif %}</span></div>
+    {% if puede_asignar %}<div class="panel oculto" id="panel-asignar"><form method="post" action="{% url 'facturas:asignar' f.pk %}">{% csrf_token %}
+      <div class="campo"><label for="vendedora-asig">Vendedora responsable (factura y cobro)</label>
+        <select id="vendedora-asig" name="vendedora">{% for v in vendedoras %}<option value="{{ v.pk }}"{% if f.asignada_a_id == v.pk %} selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>{% endfor %}</select></div>
+      <button class="btn chico" type="submit">Guardar asignación</button></form></div>{% endif %}
+    <div class="dato"><span class="k">Creada</span><span>Creada por {{ f.creada_por.get_full_name|default:f.creada_por.username }} · {{ f.creada_en|date:"d/m/Y · H:i" }}</span></div>
     {% if f.numero_compra %}<div class="dato"><span class="k">Compra</span><span>N.º {{ f.numero_compra }} en {{ f.categoria.nombre }}</span></div>{% endif %}
     {% if f.anulada %}<p class="motivo-anul">Motivo de la anulación: {{ f.motivo_anulacion }}</p>{% endif %}
   </div>
