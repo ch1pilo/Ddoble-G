@@ -1,4 +1,4 @@
-"""Tasa de cambio: consulta a ve.dolarapi.com, tasa propia, fuente activa y tasa vigente.
+"""Tasa de cambio: lectura directa de bcv.org.ve (respaldo ve.dolarapi.com), tasa propia, fuente activa y tasa vigente.
 
 La fuente activa vive en Configuracion `fuente_tasa` (bcv_usd | bcv_eur | propia).
 """
@@ -15,6 +15,7 @@ from bitacora.models import Bitacora
 from bitacora.servicios import ReglaNegocioError, instantanea, registrar
 from catalogos.models import Configuracion
 
+from . import bcv
 from .models import TasaCambio
 
 logger = logging.getLogger(__name__)
@@ -88,15 +89,20 @@ def consultar_api(fuente):
 
 
 def actualizar_tasas_desde_api():
-    """Consulta dólar y euro y guarda la tasa. Nunca lanza por fallas de red o de formato.
+    """Consulta dólar y euro (directo en bcv.org.ve; si falla, en DolarApi) y guarda la tasa. Nunca lanza por fallas de red o de formato.
 
     Si el valor no cambió respecto a la última de esa fuente, solo se refresca `consultada`.
     Devuelve {fuente: 'guardada' | 'sin_cambios' | 'error'}.
     """
     resultado = {}
+    try:
+        del_bcv = bcv.consultar()
+    except Exception:
+        logger.warning('No se pudo leer la tasa en bcv.org.ve; se usa DolarApi de respaldo', exc_info=True)
+        del_bcv = {}
     for fuente in (TasaCambio.Fuente.BCV_USD, TasaCambio.Fuente.BCV_EUR):
         try:
-            valor, fecha = consultar_api(fuente)
+            valor, fecha = del_bcv[fuente] if fuente in del_bcv else consultar_api(fuente)
         except Exception:
             logger.exception('No se pudo actualizar la tasa %s', fuente)
             resultado[fuente] = 'error'
